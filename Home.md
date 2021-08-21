@@ -1,0 +1,5 @@
+Welcome to the wordpress_client wiki! Wiki is an online help that covers many different subjects such as frequently asked questions, possible issues, usage, setting up, and many more. This is what you should follow if you want to learn how wordpress_client works, especially how to configure, and use it.
+
+**wordpress_client** is a library written purely in Dart to interact with Wordpress REST API in a fluent pattern. This library is a port of [WordpressCore](https://github.com/ArunPrakashG/WordpressCore) library written in C# (also written by me)
+
+I wrote this mainly to work on an android app which interacts with a Wordpress site. There are few libraries which does the same thing available for the purpose as well, but they lack things which i require, some of them lacked a valid authentication system, some of them doesn't have most of the endpoints implemented. So i thought it would be better if i wrote a new one from scratch.
