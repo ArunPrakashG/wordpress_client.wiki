@@ -28,7 +28,7 @@ WordpressClient client = new WordpressClient(
   'https://www.replaceme.com/wp-json',
   'wp/v2',
   bootstrapper: (bootstrapper) => bootstrapper
-      .withCookies(true) // Save cookies internally
+      .withCookies(true) // To save cookies internally
       .withDefaultUserAgent('wordpress_client/4.0.0')
       .withDefaultMaxRedirects(5)
       .withFollowRedirects(true)
@@ -49,7 +49,7 @@ WordpressClient client = new WordpressClient(
 
 - Now you are ready to send requests to Wordpress REST API. For example, to send request to get the latest 20 posts in your Wordpress site:
 ```dart
-ResponseContainer<List<Post>> response = await client.listPost(
+ResponseContainer<List<Post>> response = await client.posts.list(
     (builder) => builder
         .withPerPage(20)
         .withPageNumber(1)
