@@ -9,6 +9,23 @@ Many operations in Wordpress requires authorization. Such as Creation, Updation,
 - `BasicJwtAuth` - [Basic JWT Authentication](https://wordpress.org/plugins/jwt-authentication-for-wp-rest-api/) by Enrique Chavez (not in active development)
 - `UsefulJwtAuth` - [Useful JWT Authentication](https://github.com/usefulteam/jwt-auth) by Useful Team [Recommended]
 
+Each of these authorization methods have its own Class with the same name.
+i.e., You can simply pass the class with every request or add as default authorization very easily.
+
+Example:
+```dart
+WordpressRequest(
+      requestData: ListPostRequest()
+        ..page = 1
+        ..perPage = 10
+        ..order = Order.asc,
+      authorization: UsefulJwtAuth(
+        'username',
+        'password',
+      ),
+    ),
+```
+
 ### Custom Authorization
 Extending existing authorization base to support your own custom system is easy. for a sample, you can check [UsefulJwtAuth](https://github.com/ArunPrakashG/wordpress_client/blob/255841ad90eff082f2dd8f82cfd89bc7578e2f1c/lib/src/authorization/authorization_methods/useful_jwt.dart) implementation of JWT Authentication for more details.
 
