@@ -86,18 +86,6 @@ client.reconfigureClient(
 
 You can also pass default authorization while instantiating WordpressClient instance. The constructor provides a named, optional parameter for passing configuration using a builder.
 
-```dart
-final client = WordpressClient(
-    'https://www.replaceme.com/wp-json',
-    'wp/v2',
-    bootstrapper: (builder) => builder
-        ...
-        .withDefaultAuthorization(CustomAuth('username', 'password', callback: Callback(...)))
-        ...
-        .build(),
-  );
-```
-
 **NOTE**
 
 You can access an instance of Dio Client from the class by calling `client` property. This can be used for internal requests.
