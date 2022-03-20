@@ -1,149 +1,150 @@
-**wordpress_client** provides a structured interface to define your custom request type and various `CRUD` operation interfaces to define the operations you require in the interface.
+**wordpress_client** provides a structured way of adding support for different CRUD operations with the help of mixins.
 
-To define a custom request, you have to be familiar with `operations` provided by the library and `interface` term used in this documentation.
+Creating a custom request has 4 steps:
+1. Create the Request class.
+2. Create the Response class.
+3. Create the Interface.
+4. Register the interface.
 
-An `Interface` referenced in this library means the intermediate object which handles connections from Endpoint to end user. It provides an API for end user to call to run the required operation on Wordpress.
+### Creating the Request class
 
-Library provides 5 operations:
-- Create - `ICreateOperation<{ResponseType}, {CreateRequestBuilderType}>`
-- Retrieve - `IRetriveOperation<{ResponseType}, {RetriveRequestBuilderType}>`
-- Update - `IUpdateOperation<{ResponseType}, {UpdateRequestBuilderType}>`
-- Delete - `IDeleteOperation<{ResponseType}, {DeleteRequestBuilderType}>`
-- List - `IListOperation<{ResponseType}, {ListRequestBuilderType}>`
+Request classes contain all data which will be send with the request to the server, such as Query parameters, Body, headers etc. These classes must be extended from `IRequest` to get access to the `build()` method. It also helps you define the endpoint and path of the request, as well as the HTTP Method we have to use for the request.
 
-Each `operation` defined above has its own uses. You can read about different operations on Wordpress endpoints on [Wordpress Rest API Handbook](https://developer.wordpress.org/rest-api/reference/).
+Sample Implementation:
 
-## Defining the Request
-- To define a request, you first need to define the response structure which will be returned by executing the request. All responses must implement `ISerializable<TResponseType>`
+```dart
+import 'package:wordpress_client/wordpress_client.dart';
 
-To define a response, Create a class and implement the interface.
+class MyRequest extends IRequest {
+  MyRequest({
+    this.context,
+    this.page = 1,
+    this.perPage = 10,
+  });
+
+  RequestContext? context;
+  int page = 1;
+  int perPage = 10;
+  String? search;
+
+  @override
+  void build(RequestContent requestContent) {
+    // addIfNotNull is an extension on Map class.
+    // It helps to easily add a value to a map if it is not null.
+    requestContent.queryParameters
+      ..addIfNotNull('context', context?.name)
+      ..addIfNotNull('page', page)
+      ..addIfNotNull('per_page', perPage);
+
+    requestContent.endpoint = 'my_endpoint';
+
+    // Path can be left at default. It will use the path passed in the constructor of [WordpressClient]
+    requestContent.path = 'wp-json/custom_path/my_path/';
+    requestContent.method = HttpMethod.get;
+  }
+}
+```
+
+### Creating the Response class
+
+Response classes are basically the structure of the JSON response we will be receiving from the server when the request is send. Normally, these classes contain a factory `fromJson` constructor and a `toJson()` method which handles deserializing and serializing.
 
 **NOTE: To convert JSON to Dart classes, you can use [QuickType](https://app.quicktype.io/).**
 
+Sample implementation:
+
 ```dart
-class MyResponse implements ISerializable<MyResponse> {
-  @override
-  MyResponse fromJson(Map<String, dynamic>? json) {
-    
+class MyResponse {
+  MyResponse({
+    this.id,
+    this.post,
+    this.parent,
+    this.author,
+  });
+
+  factory MyResponse.fromJson(dynamic json) {
+    return MyResponse(
+      id: json['id'] as int?,
+      post: json['post'] as int?,
+      parent: json['parent'] as int?,
+      author: json['author'] as int?,
+    );
   }
 
-  @override
+  final int? id;
+  final int? post;
+  final int? parent;
+  final int? author;
+
   Map<String, dynamic> toJson() {
-    
+    return <String, dynamic>{
+      'id': id,
+      'post': post,
+      'parent': parent,
+      'author': author,
+    };
   }
 }
 ```
 
-- Create an interface file `my_custom_interface.dart`
+### Creating the Interface
+
+Interfaces in `WordpressClient` are basically the bridge between the caller and the Internal Requester. It defines various Operations we are allowed to execute on the endpoints. Every interface must extend `IInterface`. Creating an Interface is easy, you just have to add the mixin's which implement them to the class, requesting process is handled inside the mixin itself!
+
+Sample Implementation:
 
 ```dart
-class MyCustomInterface extends IInterface { ... }  
+import 'package:wordpress_client/operations.dart';
+import 'package:wordpress_client/wordpress_client.dart';
+
+import 'my_request.dart';
+import 'my_response.dart';
+
+class MyInterface extends IInterface with ListMixin<MyResponse, MyRequest> {}
 ```
 
-- Now you need to specify what all `Operations` you require for this `interface`. As mentioned above, there are 5 operations and each of them has its own abstract class which need to be implemented. These Abstract classes take in 2 Types:
+There are 6 Operations which are available to be used.
+1. Create - Operation used for creating an item.
+2. Delete - Operation used for deleting an item. This operation only has a boolean value as return type which indicates the status.
+3. List - Operation used for fetch a List of items based on various parameters.
+4. Retrieve - Operation used for retrieving a single item based on their ID.
+5. Update - Operation used for updating an item.
+6. Custom - A special operation which can be used for implementing custom Interfaces. Although such a requirement is an Edge case.
 
-  - ResponseType [`T`] - it the type of response which will be returned by the request.
-  - BuilderType [`Y`] - it the type of RequestBuilder to use with this request for the specified operation.
+Each `Operation` defined above has its own uses. You can read about different operations on Wordpress endpoints on [Wordpress Rest API Handbook](https://developer.wordpress.org/rest-api/reference/).
 
-**NOTE: For `IListOperation` you dont need warp `ResponseType` inside `List<...>`. it will be taken care of automatically.**
+Each mixin of about operation takes 2 type parameters.
+1. `T` - The type of the response we will be receiving from the API if the request is a success.
+2. `E` - The type of the Request we defined which will be used with this operation.
 
-Here, I will be implementing all the operations on a custom interface called `MyCustomInterface`. It will look like:
-```dart
-class MyCustomInterface extends IInterface implements
-        ICreateOperation<MyResponse, MyResponseCreateBuilder>,
-        IDeleteOperation<MyResponse, MyResponseDeleteBuilder>,
-        IRetrieveOperation<MyResponse, MyResponseRetriveBuilder>,
-        IUpdateOperation<MyResponse, MyResponseUpdateBuilder>,
-        IListOperation<MyResponse, MyResponseListBuilder> { ... }
-```
+### Registering the new interface
 
-- Now you need to define RequestBuilders and import them to your interface file, which is `my_custom_interface.dart`. (Creating request builders are shown below)
-
-- After you defined your request builders, you can come back to your interface class, then implement the rest of the interface methods:
-
-**NOTE: `IInterface` provides you with a Future, `getInternalRequesterWhenFree()` and `internalRequester` variable. Both of these provides you with same value. Only difference is, in the future, you will receive the value only if the client is not handling another request at that time.**
-
-```dart
-class MyCustomInterface extends IInterface
-    implements
-        ICreateOperation<MyResponse, MyResponseCreateBuilder>,
-        IDeleteOperation<MyResponse, MyResponseDeleteBuilder>,
-        IRetrieveOperation<MyResponse, MyResponseRetriveBuilder>,
-        IUpdateOperation<MyResponse, MyResponseUpdateBuilder>,
-        IListOperation<MyResponse, MyResponseListBuilder> {
-  @override
-  Future<ResponseContainer<MyResponse?>> create(Request<MyResponse>? Function(MyResponseCreateBuilder p1) builder,
-      {bool shouldWaitWhileClientBusy = false}) async {
-    return (shouldWaitWhileClientBusy ? await getInternalRequesterWhenFree() : internalRequester).createRequest<MyResponse>(
-      MyResponse(),
-      builder(
-        // By this way, you can specify an endpoint and default values before caller gets to build the request
-        MyResponseCreateBuilder().withEndpoint('my_endpoint').initializeWithDefaultValues(),
-      ),
-    );
-  }
-
-  @override
-  Future<ResponseContainer<MyResponse?>> delete(Request<MyResponse>? Function(MyResponseDeleteBuilder p1) builder,
-      {bool shouldWaitWhileClientBusy = false}) async {
-    return (shouldWaitWhileClientBusy ? await getInternalRequesterWhenFree() : internalRequester).deleteRequest<MyResponse>(
-      MyResponse(),
-      builder(
-        MyResponseDeleteBuilder().withEndpoint('my_endpoint').initializeWithDefaultValues(),
-      ),
-    );
-  }
-
-  @override
-  Future<ResponseContainer<List<MyResponse?>?>> list(Request<List<MyResponse>>? Function(MyResponseListBuilder p1) builder,
-      {bool shouldWaitWhileClientBusy = false}) async {
-    return (shouldWaitWhileClientBusy ? await getInternalRequesterWhenFree() : internalRequester).listRequest<MyResponse>(
-      MyResponse(),
-      builder(
-        MyResponseListBuilder().withEndpoint('my_endpoint').initializeWithDefaultValues(),
-      ),
-    );
-  }
-
-  @override
-  Future<ResponseContainer<MyResponse?>> retrive(Request<MyResponse>? Function(MyResponseRetriveBuilder p1) builder,
-      {bool shouldWaitWhileClientBusy = false}) async {
-    return (shouldWaitWhileClientBusy ? await getInternalRequesterWhenFree() : internalRequester).retriveRequest<MyResponse>(
-      MyResponse(),
-      builder(
-        MyResponseRetriveBuilder().withEndpoint('my_endpoint').initializeWithDefaultValues(),
-      ),
-    );
-  }
-
-  @override
-  Future<ResponseContainer<MyResponse?>> update(Request<MyResponse>? Function(MyResponseUpdateBuilder p1) builder,
-      {bool shouldWaitWhileClientBusy = false}) async {
-    return (shouldWaitWhileClientBusy ? await getInternalRequesterWhenFree() : internalRequester).updateRequest<MyResponse>(
-      MyResponse(),
-      builder(
-        MyResponseUpdateBuilder().withEndpoint('my_endpoint').initializeWithDefaultValues(),
-      ),
-    );
-  }
-
-  @override
-  void init(InternalRequester requester, String? interfaceKey) {
-    super.init(requester, interfaceKey);
-  }
-}
-```
-
-**NOTE: You don't need to override `init(...)` method in normal cases. the base implementation already assigns requester and interfaceKey accordingly.
-However, if you are overriding it, do make sure to call `super.init(requester, interfaceKey);` or handle assigning yourself.**
-
-- Now you need to register your interface with `WordpressClient` instance.
+Once above steps are completed, we will need to register the interface to invoke operations using it.
 
 ```dart
-await wpClient.initInterface<MyCustomInterface>(MyCustomInterface(), 'my_custom_interface');
+client.initInterface<MyInterface, MyResponse>(
+    interface: MyInterface(),
+    key: 'my_interface',
+    responseDecoder: MyResponse.fromJson,
+    responseEncoder: (dynamic response) => (response as MyResponse).toJson(),
+  );
 ```
 
-Here `my_custom_interface` is a unique identifier for this specific custom interface. Some key names are already occupied:
+`initInterface` method takes 2 type parameters,
+1. Interface Type - The type of the interface which is to be registered.
+2. Response Type - The type of the response instance which is received from API.
+
+It takes 5 named parameters:
+1. interface - The instance of the interface.
+2. key - The Unique key which will be used to identify this interface.
+3. responseDecoder - The method which will be used to decode the response received from the API call.
+4. responseEncoder - The method which will be used to encode the object if a need arise.
+5. overriteIfTypeExists - Normally, if an already registered interface is registered again, it will throw an exception. If we wish to replace the previous instance of the interface with the new one, we can set this value to true. By default, it is false.
+
+**NOTE**
+
+Some keys used for interfaces are registered already and being used internally. Registering with same key will throw an exception.
+Some keys which are already occupied:
 
 - `me`
 - `posts`
@@ -153,100 +154,26 @@ Here `my_custom_interface` is a unique identifier for this specific custom inter
 - `tags`
 - `users`
 
-Using existing key or any of above key can throw `InterfaceExistException()` Exception.
+### Sending Requests
 
-- Now you can access your custom request interface:
+Now the interface is ready to relay the requests.
 
-```dart
-final myCustomInterface = await wpClient.getCustomInterface<MyCustomInterface>();
-```
+simply get the interface, and invoke the required operation on it.
 
-To execute operations,
-```dart
-final createResponseContainer = myCustomInterface.create((builder) => builder.build());
-```
-
-## Defining RequestBuilder
-RequestBuilders are the secret sauce of creating a request. They are the ones responsible for the fluent behavior of request building. Every RequestBuilder implements `IQueryBuilder<TRequestType, YResponseType>` abstract class. This class provides a common structure for all RequestBuilders for interfacing with the library.
-
-To create a Custom Request Builder:
-
-- Create a class which implements `IQueryBuilder<TRequestType, YResponseType>`. Here `YResponseType` is the type of response returned by executing this request. With above context, it is `MyResponse` here and for Create Request.
+Sample implmentation:
 
 ```dart
-class MyResponseCreateBuilder implements IQueryBuilder<MyResponseCreateBuilder, MyResponse> {
-@override
-  IAuthorization? authorization;
-
-  @override
-  Callback? callback;
-
-  @override
-  CancelToken? cancelToken;
-
-  @override
-  String? endpoint;
-
-  @override
-  List<Pair<String, String>>? headers;
-
-  @override
-  List<Pair<String, String>>? queryParameters;
-
-  @override
-  bool Function(MyResponse p1)? responseValidationDelegate;
-
-  @override
-  Request<MyResponse> build() {
-    throw UnimplementedError();
-  }
-
-  @override
-  MyResponseCreateBuilder initializeWithDefaultValues() {
-    throw UnimplementedError();
-  }
-
-  @override
-  MyResponseCreateBuilder withAuthorization(IAuthorization auth) {
-    throw UnimplementedError();
-  }
-
-  @override
-  MyResponseCreateBuilder withCallback(Callback requestCallback) {
-    throw UnimplementedError();
-  }
-
-  @override
-  MyResponseCreateBuilder withCancellationToken(CancelToken token) {
-    throw UnimplementedError();
-  }
-
-  @override
-  MyResponseCreateBuilder withEndpoint(String newEndpoint) {
-    throw UnimplementedError();
-  }
-
-  @override
-  MyResponseCreateBuilder withHeaders(Iterable<Pair<String, String>> customHeaders) {
-    throw UnimplementedError();
-  }
-
-  @override
-  MyResponseCreateBuilder withQueryParameters(Iterable<Pair<String, String>> extraQueryParameters) {
-    throw UnimplementedError();
-  }
-
-  @override
-  MyResponseCreateBuilder withResponseValidationOverride(bool Function(MyResponse p1) responseDelegate) {
-    throw UnimplementedError();
-  }
-}
+await client.getInterface<MyInterface>('my_interface').list(
+        WordpressRequest(
+          requestData: MyRequest()
+            ..page = 1
+            ..perPage = 10,
+        ),
+      );
 ```
 
 For more general examples, Checkout library source files of how `posts` endpoint is implemented.
 
-- [PostCreateBuilder](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/builders/create/post_create.dart)
-- [PostDeleteBuilder](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/builders/delete/post_delete.dart)
-- [PostListBuilder](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/builders/list/post_list.dart)
-- [PostRetrieveBuilder](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/builders/retrive/post_retrive.dart)
-- [PostUpdateBuilder](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/builders/update/post_update.dart)
+- [Post Interface](https://github.com/ArunPrakashG/wordpress_client/blob/feature/request-classes/lib/src/interface/posts.dart)
+- [List Post](https://github.com/ArunPrakashG/wordpress_client/blob/feature/request-classes/lib/src/requests/list/list_post.dart)
+- [Post Response](https://github.com/ArunPrakashG/wordpress_client/blob/feature/request-classes/lib/src/responses/post_response.dart)
