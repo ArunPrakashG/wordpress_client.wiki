@@ -8,6 +8,7 @@
 | **Users**          | yes    | yes  | yes    | yes    |
 | **Me**             | yes    | yes  | yes    | yes    |
 | **Media**          | yes    | yes  | yes    | yes    |
+| **Search**         | ---    | yes  | ---    | ---    |
 | **Post Revisions** | ---    | ---  | ---    | ---    |
 | **Taxonomies**     | ---    | ---  | ---    | ---    |
 | **Post Types**     | ---    | ---  | ---    | ---    |
