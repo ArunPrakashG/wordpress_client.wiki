@@ -5,21 +5,24 @@ Creating a custom request has 4 steps:
 2. Create the Response class.
 3. Create the Interface.
 4. Register the interface.
+5. Use the interface.
 
 ### Creating the Request class
 
-Request classes contain all data which will be send with the request to the server, such as Query parameters, Body, headers etc. These classes must be extended from `IRequest` to get access to the `build()` method. It also helps you define the endpoint and path of the request, as well as the HTTP Method we have to use for the request.
-
+Request classes contain all the data that will be sent with the request to the server, including query parameters, body, and headers. These classes must extend `IRequest` to gain access to the `build()` method. This also allows you to define the request URL and the HTTP method to be used for the request.
 Sample Implementation:
 
 ```dart
+import 'dart:async';
+
 import 'package:wordpress_client/wordpress_client.dart';
 
-class MyRequest extends IRequest {
+final class MyRequest extends IRequest {
   MyRequest({
     this.context,
     this.page = 1,
     this.perPage = 10,
+    super.cancelToken,
   });
 
   RequestContext? context;
@@ -28,117 +31,90 @@ class MyRequest extends IRequest {
   String? search;
 
   @override
-  void build(RequestContent requestContent) {
+  FutureOr<WordpressRequest> build(Uri baseUrl) {
     // addIfNotNull is an extension on Map class.
     // It helps to easily add a value to a map if it is not null.
-    requestContent.queryParameters
+    final queryParameters = <String, String>{}
       ..addIfNotNull('context', context?.name)
       ..addIfNotNull('page', page)
       ..addIfNotNull('per_page', perPage);
 
-    requestContent.endpoint = 'my_endpoint';
-
-    // Path can be left at default. It will use the path passed in the constructor of [WordpressClient]
-    requestContent.path = 'wp-json/custom_path/my_path/';
-    requestContent.method = HttpMethod.get;
-  }
-}
-```
-
-### Creating the Response class
-
-Response classes are basically the structure of the JSON response we will be receiving from the server when the request is send. Normally, these classes contain a factory `fromJson` constructor and a `toJson()` method which handles deserializing and serializing.
-
-**NOTE: To convert JSON to Dart classes, you can use [QuickType](https://app.quicktype.io/).**
-
-Sample implementation:
-
-```dart
-class MyResponse {
-  MyResponse({
-    this.id,
-    this.post,
-    this.parent,
-    this.author,
-  });
-
-  factory MyResponse.fromJson(dynamic json) {
-    return MyResponse(
-      id: json['id'] as int?,
-      post: json['post'] as int?,
-      parent: json['parent'] as int?,
-      author: json['author'] as int?,
+    return WordpressRequest(
+      // Note that we can provide a full url to the request by using RequestUrl.absolute factory constructor.
+      // Note that you cannot change the host of the URL. In case if there is a change in host,
+      // the new host is replaced by using the Base Url provided on the WordpressClient instance.
+      url: RequestUrl.absoluteMerge(
+        Uri(path: 'wp-json/custom_path/my_path/my_endpoint'),
+        baseUrl,
+      ),
+      queryParameters: queryParameters,
+      method: HttpMethod.get,
+      cancelToken: cancelToken,
+      events: events,
+      requireAuth: requireAuth,
+      authorization: authorization,
+      validator: validator,
+      sendTimeout: sendTimeout,
+      receiveTimeout: receiveTimeout,
     );
   }
-
-  final int? id;
-  final int? post;
-  final int? parent;
-  final int? author;
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'id': id,
-      'post': post,
-      'parent': parent,
-      'author': author,
-    };
-  }
 }
+
 ```
 
 ### Creating the Interface
 
-Interfaces in `WordpressClient` are basically the bridge between the caller and the Internal Requester. It defines various Operations we are allowed to execute on the endpoints. Every interface must extend `IInterface`. Creating an Interface is easy, you just have to add the mixin's which implement them to the class, requesting process is handled inside the mixin itself!
+Interfaces in `WordpressClient` serve as the bridge between the caller and the internal requester. They define the various operations that can be executed on the endpoints (CRUD operations). Every interface must extend from `IRequestInterface`. Creating an interface is easy; simply add the mixins that implement them to the class. The requesting process is handled within the mixin itself!
 
 Sample Implementation:
 
 ```dart
-import 'package:wordpress_client/operations.dart';
 import 'package:wordpress_client/wordpress_client.dart';
 
 import 'my_request.dart';
 import 'my_response.dart';
 
-class MyInterface extends IInterface with ListMixin<MyResponse, MyRequest> {}
+final class MyInterface extends IRequestInterface
+    with ListOperation<MyResponse, MyRequest> {}
 ```
 
 There are 6 Operations which are available to be used.
-1. Create - Operation used for creating an item.
-2. Delete - Operation used for deleting an item. This operation only has a boolean value as return type which indicates the status.
-3. List - Operation used for fetch a List of items based on various parameters.
-4. Retrieve - Operation used for retrieving a single item based on their ID.
-5. Update - Operation used for updating an item.
-6. Custom - A special operation which can be used for implementing custom Interfaces. Although such a requirement is an Edge case.
+1. `CreateOperation` - Operation used for creating an item.
+2. `DeleteOperation` - Operation used for deleting an item. This operation only has a boolean value as return type which indicates the status.
+3. `ListOperation` - Operation used for fetch a List of items based on various parameters.
+4. `RetrieveOperation` - Operation used for retrieving a single item based on their ID.
+5. `UpdateOperation` - Operation used for updating an item.
+6. `CustomOperation` - A special operation which can be used for implementing custom Interfaces. Although such a requirement is an Edge case.
 
-Each `Operation` defined above has its own uses. You can read about different operations on Wordpress endpoints on [Wordpress Rest API Handbook](https://developer.wordpress.org/rest-api/reference/).
+Each operation defined above has its own uses. You can read about different operations on Wordpress endpoints on [Wordpress Rest API Handbook](https://developer.wordpress.org/rest-api/reference/).
 
 Each mixin of about operation takes 2 type parameters.
 1. `T` - The type of the response we will be receiving from the API if the request is a success.
-2. `E` - The type of the Request we defined which will be used with this operation.
+2. `R` - The type of the request class which we created for this operation.
 
 ### Registering the new interface
 
-Once above steps are completed, we will need to register the interface to invoke operations using it.
+Once above steps are completed, we will need to register the interface to invoke the defined operations.
 
 ```dart
-client.initInterface<MyInterface, MyResponse>(
+client.register<MyInterface, MyResponse>(
     interface: MyInterface(),
-    key: 'my_interface',
-    responseDecoder: MyResponse.fromJson,
-    responseEncoder: (dynamic response) => (response as MyResponse).toJson(),
+    decoder: MyResponse.fromJson,
+    encoder: (instance) => (instance as MyResponse).toJson(),
+    key: 'my_interface', // Optional, helps to identify this instance when there are multiple interfaces of same type.
+    overriteIfTypeExists: true, // Optional
   );
 ```
 
-`initInterface` method takes 2 type parameters,
+`register` method takes 2 type parameters,
 1. Interface Type - The type of the interface which is to be registered.
-2. Response Type - The type of the response instance which is received from API.
+2. Response Type - The type of the response which is to be processed on this interface.
 
 It takes 5 named parameters:
 1. interface - The instance of the interface.
-2. key - The Unique key which will be used to identify this interface.
-3. responseDecoder - The method which will be used to decode the response received from the API call.
-4. responseEncoder - The method which will be used to encode the object if a need arise.
+2. key - The Unique key which will be used to identify this interface. (Optional)
+3. decoder - The method which will be used to decode the response received from the API call.
+4. encoder - The method which will be used to encode the object if a need arise.
 5. overriteIfTypeExists - Normally, if an already registered interface is registered again, it will throw an exception. If we wish to replace the previous instance of the interface with the new one, we can set this value to true. By default, it is false.
 
 **NOTE**
@@ -163,13 +139,22 @@ simply get the interface, and invoke the required operation on it.
 Sample implmentation:
 
 ```dart
-await client.getInterface<MyInterface>('my_interface').list(
-        WordpressRequest(
-          requestData: MyRequest()
-            ..page = 1
-            ..perPage = 10,
-        ),
-      );
+final myInterface = client.get<MyInterface>('my_interface');
+
+final response = await myInterface.list(
+    MyRequest(
+      context: RequestContext.view,
+    ),
+);
+
+switch (response) {
+    case WordpressSuccessResponse():
+      final data = response.data;
+      break;
+    case WordpressFailureResponse():
+      final error = response.error;
+      break;
+}
 ```
 
 For more general examples, Checkout library source files of how `posts` endpoint is implemented.
