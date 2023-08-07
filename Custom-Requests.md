@@ -111,11 +111,11 @@ client.register<MyInterface, MyResponse>(
 2. Response Type - The type of the response which is to be processed on this interface.
 
 It takes 5 named parameters:
-1. interface - The instance of the interface.
-2. key - The Unique key which will be used to identify this interface. (Optional)
-3. decoder - The method which will be used to decode the response received from the API call.
-4. encoder - The method which will be used to encode the object if a need arise.
-5. overriteIfTypeExists - Normally, if an already registered interface is registered again, it will throw an exception. If we wish to replace the previous instance of the interface with the new one, we can set this value to true. By default, it is false.
+1. `interface` - The instance of the interface.
+2. `key` - The Unique key which will be used to identify this interface. (Optional)
+3. `decoder` - The method which will be used to decode the response received from the API call.
+4. `encoder` - The method which will be used to encode the object if a need arise.
+5. `overriteIfTypeExists` - Normally, if an already registered interface is registered again, it will throw an exception. If we wish to replace the previous instance of the interface with the new one, we can set this value to true. By default, it is false.
 
 **NOTE**
 
@@ -159,6 +159,6 @@ switch (response) {
 
 For more general examples, Checkout library source files of how `posts` endpoint is implemented.
 
-- [Post Interface](https://github.com/ArunPrakashG/wordpress_client/blob/feature/request-classes/lib/src/interface/posts.dart)
-- [List Post](https://github.com/ArunPrakashG/wordpress_client/blob/feature/request-classes/lib/src/requests/list/list_post.dart)
-- [Post Response](https://github.com/ArunPrakashG/wordpress_client/blob/feature/request-classes/lib/src/responses/post_response.dart)
+- [Post Interface](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/interface/posts.dart)
+- [List Post](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/requests/list/list_post.dart)
+- [Post Response](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/responses/post_response.dart)
