@@ -1,14 +1,13 @@
 You can use this library just like any other Dart package.
 
-- Add `wordpress_client` as a dependency on `pubspec.yaml` file on your project root. At the time of this writing, the latest package version is 5.1.0. Do check [Package Page](https://pub.dev/packages/wordpress_client) to get latest version.
+- Add `wordpress_client` as a dependency on `pubspec.yaml` file on your project root. At the time of this writing, the latest package version is 6.3.3. Do check [Package Page](https://pub.dev/packages/wordpress_client) to get latest version.
 
 ```dart
 dependencies:
-  wordpress_client: {latest}
+  wordpress_client: ^8.0.0
 ```
 
 - Import the library to your project class in which you want to use the library.
-  Also, it is to note that imports are split between multiple files, this helps to keep Dart auto-completion less cluttered. i.e., All request classes are seperated into another file, same goes for responses. You can utilize Intellisense to import them easily.
 
 ```dart
 import 'package:wordpress_client/wordpress_client.dart';
@@ -22,60 +21,73 @@ import 'package:wordpress_client/wordpress_client.dart';
 ### Simple method
 
 ```dart
-WordpressClient client = new WordpressClient('https://www.replaceme.com/', 'wp-json/wp/v2');
+final baseUrl = Uri.parse('https://example.com/wp-json/wp/v2');
+final client = WordpressClient(baseUrl: baseUrl);
+
+// Call this on splash screen / or anywhere where you have your initializing logic
+client.initialize();
 ```
+
+`WordpressResponse` is a class that encapsulates the actual result object (or error, depending on the result) and provides access to statistical data related to the response, such as the time taken for the request to complete, status codes, and the total number of pages.
+
+Once `WordpressResponse` is received, It is important to compare the underlying type to `WordpressSuccessResponse` or `WordpressFailureResponse` to determine the actual result of the request. In order to do this, there are various getters and methods available on the type.
+
+Once mapped, if the response is of type `WordpressSuccessResponse`, the resuling data of the response can be accessed on the `data` property. If the result is of type `WordpressFailureResponse`, the error details can be accessed on the `error` property.
 
 ### Advanced method
 ```dart
-WordpressClient client = WordpressClient.initialize(
-    'https://www.example.com/',
-    'wp-json/wp/v2',
+final baseUrl = Uri.parse('https://example.com/wp-json/wp/v2');
+
+final client = WordpressClient(
+    baseUrl: baseUrl,
     bootstrapper: (bootstrapper) => bootstrapper
-        .withStatisticDelegate((baseUrl, endpoint, requestCount) {
-          print('$baseUrl $endpoint $requestCount');
+        .withStatisticDelegate((baseUrl, requestCount) {
+          print('$baseUrl -> $requestCount');
         })
         .withDebugMode(true)
         .withDefaultAuthorization(
-          CustomAuth(
-            'username',
-            'password',
+          UsefulJwtAuth(
+            userName: 'username',
+            password: 'password',
           ),
         )
-        .withCookies(true)
         .build(),
-  );
+);
+
+client.initialize();
 ```
 
-- Now you are ready to send requests to Wordpress REST API. For example, to send request to get the latest 20 posts from your Wordpress site in Ascending order, you can use the following code.:
+- You are now prepared to send requests to the WordPress REST API. For instance, to retrieve the 20 most recent posts from your WordPress site in ascending order, you can use the following code snippet:
 
 ```dart
-WordpressResponse<List<Post>?> postsResponse = await client.posts.list(
-    WordpressRequest(
-      requestData: ListPostRequest()
-        ..page = 1
-        ..perPage = 20
-        ..order = Order.asc,
-    ),
-  );
-```
+final request = ListPostRequest(
+  page: 1,
+  perPage: 20,
+  order = Order.asc,
+);
 
-`WordpressResponse` is a class which wraps around the actual result object. It also provides access to statistical data related to the response such as the time taken for the request to complete, status codes, Total number of pages etc.
+final wpResponse = await client.posts.list(request);
 
-You can access the response object by calling `postsResponse.data`. It will be null if the request failed or if the library failed to parse the response.
+// Dart 3 style
+switch (wpResponse) {
+    case WordpressSuccessResponse():
+      final data = wpResponse.data; // List<Post>
+      break;
+    case WordpressFailureResponse():
+      final error = wpResponse.error; // WordpressError
+      break;
+}
 
-### Structure of `WordpressResponse`
-
-```dart
-  T data; // the actual response object
-  int responseCode; // the response code
-  Map<String, dynamic> responseHeaders; // the headers returned from the server
-  Duration? duration; // time taken for the request to complete as [Duration]. Will be null if request never reached the server.
-  String? message; // any messages regarding the request (errors/info, etc)
-```
-
-More than this, there are 3 getters on `WordpressResponse`. 
-```dart
-int totalPagesCount;
-int totalPostsCount;
-bool isSuccess;
+// or
+// wordpress_client style
+final result = postsResponse.map(
+    onSuccess: (response) {
+      print(response.message);
+      return response.data;
+    },
+    onFailure: (response) {
+      print(response.error.toString());
+      return <Post>[];
+    },
+);
 ```
