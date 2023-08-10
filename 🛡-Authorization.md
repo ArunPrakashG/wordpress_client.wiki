@@ -1,5 +1,3 @@
-# 🛡 Authorization Guide for **wordpress_client**
-
 Engaging with WordPress often necessitates the need for proper authorization, especially for tasks such as content creation, updates, and deletions. In specific scenarios, to extract enhanced details from the API, you might need to set the context of list requests to 'edit'. This, too, demands authorization, with the default being the `view` context.
 
 The **wordpress_client** offers a blend of simplicity and power in its authorization framework, simultaneously providing developers the leeway to craft their distinct custom authorization methods by extending the foundational class.
