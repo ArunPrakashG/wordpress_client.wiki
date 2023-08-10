@@ -1,23 +1,28 @@
-Many operations in Wordpress require authorization, such as creation, updating, and deletion. In some cases, if you require more data in the API response, you can set the context of List requests to edit, which also requires authorization (the default value is `view` context).
+# 🛡 Authorization Guide for **wordpress_client**
 
-**wordpress_client** implements a simple yet effective and efficient authorization system. At the same time, you have the freedom to implement custom authorization systems by extending the base class.
+Engaging with WordPress often necessitates the need for proper authorization, especially for tasks such as content creation, updates, and deletions. In specific scenarios, to extract enhanced details from the API, you might need to set the context of list requests to 'edit'. This, too, demands authorization, with the default being the `view` context.
 
-### Supported Authorization Systems
-**wordpress_client** has 3 authorization methods currently built-in:
+The **wordpress_client** offers a blend of simplicity and power in its authorization framework, simultaneously providing developers the leeway to craft their distinct custom authorization methods by extending the foundational class.
 
-- `BasicAuth` - [Basic Auth](https://github.com/WP-API/Basic-Auth) by The Wordpress Team [Not Tested]
-- `BasicJwtAuth` - [Basic JWT Authentication](https://wordpress.org/plugins/jwt-authentication-for-wp-rest-api/) by Enrique Chavez (not in active development)
-- `UsefulJwtAuth` - [Useful JWT Authentication](https://github.com/usefulteam/jwt-auth) by Useful Team [Recommended]
+## 🎖 Built-in Authorization Methods
 
-Each of these authorization methods have its own Class with the same name.
-i.e., You can simply pass the class with every request or add as default authorization while creating the client.
+Within its architecture, **wordpress_client** is pre-configured with three pivotal authorization techniques:
 
-### Custom Authorization
-Extending existing authorization base to support your own custom system is easy. for a sample, you can check [UsefulJwtAuth](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/authorization/methods/useful_jwt.dart) implementation of JWT Authentication for more details.
+- `BasicAuth`: 📖 [Basic Auth](https://github.com/WP-API/Basic-Auth) by The WordPress Team 🚧 (Yet to be tested)
+  
+- `BasicJwtAuth`: 🛠 [Basic JWT Authentication](https://wordpress.org/plugins/jwt-authentication-for-wp-rest-api/) by Enrique Chavez (Note: No longer under active development)
+  
+- `UsefulJwtAuth`: 🌟 [Useful JWT Authentication](https://github.com/usefulteam/jwt-auth) by Useful Team (Highly Recommended!)
 
-Steps to implement Custom Authorization
+For each of these methods, a dedicated class with the same nomenclature exists. Incorporating them is straightforward — you can either pass the respective class with every API request or designate it as the default during the client's instantiation.
 
-- Extend your `CustomAuth` class from `IAuthorization` interface and implement its required functions and properties.
+## 🎨 Craft Your Custom Authorization
+
+Aspiring to concoct a unique authorization style? Extending the foundational base is a cinch. For a tangible illustration, explore [UsefulJwtAuth](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/authorization/methods/useful_jwt.dart) and its nuanced implementation of JWT Authentication.
+
+🔍 **Steps for Custom Authorization Implementation:**
+
+1. Craft your `CustomAuth` class by inheriting from the `IAuthorization` interface and weave in the necessary functions and properties:
 
 ```dart
 import 'package:wordpress_client/wordpress_client.dart';
@@ -62,11 +67,11 @@ final class CustomAuth extends IAuthorization {
 }
 ```
 
-- To use this authorization system with general requests, simply pass `CustomAuth` object as a parameter to associated request instance.
+2. For deploying this tailor-made authorization for regular requests, just forward the `CustomAuth` object as an argument to the pertinent request instance:
 
 ```dart
-// Make sure to persist this instance on a Provider etc so that we are not recreating new instance for every request.
-// The state of authorization is stored in these instances, and therefore, recreating them would destroy the state.
+// It's prudent to keep this instance within a Provider or a similar pattern. This ensures we aren't fabricating a new instance for every solitary request.
+// The authorization state is ensconced within these instances, and repeatedly generating them would obliterate the state.
 final auth = UsefulJwtAuth(
     userName: 'username',
     password: 'password',
@@ -79,20 +84,15 @@ final response = await client.media.list(
 );
 ```
 
-- To use this authorization with all requests from a single instance of `WordpressClient`, you have to set default authorization on the client itself.
-To set as default authorization:
-
-If you have already instantiated `WordpressClient` you do not need to re-instantiate just to set authorization, you can reconfigure existing client using `reconfigureClient(...)` method:
+3. To consistently apply this authorization for all commands from a singular `WordpressClient` instance, anoint it as the default during the client's creation:
 
 ```dart
+// Existing WordpressClient instances don't demand reincarnation solely for the sake of authorization setting. Just employ the `reconfigureClient(...)` method.
 client.reconfigureClient((builder) => builder
       .withDefaultAuthorization(auth)
       .build());
-```
 
-You can also pass default authorization while instantiating WordpressClient instance. The constructor provides a named, optional parameter for passing configuration using a builder.
-
-```dart
+// Alternatively, while breathing life into a new WordpressClient instance, you can readily provide default authorization via the constructor's builder parameter.
 final client = WordpressClient(
     baseUrl: baseUrl,
     bootstrapper: (bootstrapper) => bootstrapper
@@ -102,6 +102,8 @@ final client = WordpressClient(
   );
 ```
 
-**NOTE**
-- An instance of Dio network client with the Base URL set is passed to the class which extends from `IAuthorization` on ```clientFactoryProvider(...)``` method. Make sure assign the receiving client on a local variable in order to further use it on internal requests.
-- We will work on streamlining this process on our future releases.
+📌 **Points to Reflect:**
+  
+- When a class originates from `IAuthorization`, a ready-to-use Dio network client, equipped with the Base URL, is proffered through the ```clientFactoryProvider(...)``` function. It's imperative to seize this client within a localized variable for subsequent internal requests.
+  
+- 🌐 We're fervently working towards refining this mechanism in upcoming releases.
