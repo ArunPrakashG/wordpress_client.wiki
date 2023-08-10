@@ -1,5 +1,3 @@
-# 🚀 Extending **wordpress_client** for Custom CRUD Operations
-
 Dive into the world of **wordpress_client** where crafting bespoke support for a plethora of CRUD operations is an art! Mixins are your magic wand here. Let's break down the customization into five illuminating steps. 🎨
 
 ## 📁 1. Sculpting the Request Class
