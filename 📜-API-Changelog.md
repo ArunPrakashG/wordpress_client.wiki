@@ -1,5 +1,3 @@
-# 📜 API Changelog
-
 This section meticulously documents any API alterations that may emerge during the development journey. Should you encounter a breaking change upon updating, this changelog will guide you through understanding the modifications.
 
 ---
