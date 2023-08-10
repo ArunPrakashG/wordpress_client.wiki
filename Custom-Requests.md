@@ -1,20 +1,14 @@
-**wordpress_client** provides a structured way of adding support for different CRUD operations with the help of mixins.
+# 🚀 Extending **wordpress_client** for Custom CRUD Operations
 
-Creating a custom request has 4 steps:
-1. Create the Request class.
-2. Create the Response class.
-3. Create the Interface.
-4. Register the interface.
-5. Use the interface.
+Dive into the world of **wordpress_client** where crafting bespoke support for a plethora of CRUD operations is an art! Mixins are your magic wand here. Let's break down the customization into five illuminating steps. 🎨
 
-### Creating the Request class
+## 📁 1. Sculpting the Request Class
 
-Request classes contain all the data that will be sent with the request to the server, including query parameters, body, and headers. These classes must extend `IRequest` to gain access to the `build()` method. This also allows you to define the request URL and the HTTP method to be used for the request.
-Sample Implementation:
+Request classes encapsulate data dispatched to the server: the headers, body, and query parameters. Extend from `IRequest` to employ the might of the `build()` method. This equips you to stipulate the request URL and the designated HTTP method.
 
+🔍 **Sample Implementation**:
 ```dart
 import 'dart:async';
-
 import 'package:wordpress_client/wordpress_client.dart';
 
 final class MyRequest extends IRequest {
@@ -32,17 +26,12 @@ final class MyRequest extends IRequest {
 
   @override
   FutureOr<WordpressRequest> build(Uri baseUrl) {
-    // addIfNotNull is an extension on Map class.
-    // It helps to easily add a value to a map if it is not null.
     final queryParameters = <String, String>{}
       ..addIfNotNull('context', context?.name)
       ..addIfNotNull('page', page)
       ..addIfNotNull('per_page', perPage);
 
     return WordpressRequest(
-      // Note that we can provide a full url to the request by using RequestUrl.absolute factory constructor.
-      // Note that you cannot change the host of the URL. In case if there is a change in host,
-      // the new host is replaced by using the Base Url provided on the WordpressClient instance.
       url: RequestUrl.absoluteMerge(
         Uri(path: 'wp-json/custom_path/my_path/my_endpoint'),
         baseUrl,
@@ -59,18 +48,15 @@ final class MyRequest extends IRequest {
     );
   }
 }
-
 ```
 
-### Creating the Interface
+## 🌉 2. Designing the Interface
 
-Interfaces in `WordpressClient` serve as the bridge between the caller and the internal requester. They define the various operations that can be executed on the endpoints (CRUD operations). Every interface must extend from `IRequestInterface`. Creating an interface is easy; simply add the mixins that implement them to the class. The requesting process is handled within the mixin itself!
+Consider interfaces in `WordpressClient` as eloquent bridges that link the caller to the internal orchestrator. They spotlight operations executable on endpoints (yes, the CRUD gems!). Every interface should inherit from `IRequestInterface`. With the sprinkling of mixins, your interface instantly knows how to send a request. Pure magic!
 
-Sample Implementation:
-
+🔍 **Sample Implementation**:
 ```dart
 import 'package:wordpress_client/wordpress_client.dart';
-
 import 'my_request.dart';
 import 'my_response.dart';
 
@@ -78,66 +64,39 @@ final class MyInterface extends IRequestInterface
     with ListOperation<MyResponse, MyRequest> {}
 ```
 
-There are 6 Operations which are available to be used.
-1. `CreateOperation` - Operation used for creating an item.
-2. `DeleteOperation` - Operation used for deleting an item. This operation only has a boolean value as return type which indicates the status.
-3. `ListOperation` - Operation used for fetch a List of items based on various parameters.
-4. `RetrieveOperation` - Operation used for retrieving a single item based on their ID.
-5. `UpdateOperation` - Operation used for updating an item.
-6. `CustomOperation` - A special operation which can be used for implementing custom Interfaces. Although such a requirement is an Edge case.
+📚 Did you know? There are **6 captivating operations** at your disposal:
 
-Each operation defined above has its own uses. You can read about different operations on Wordpress endpoints on [Wordpress Rest API Handbook](https://developer.wordpress.org/rest-api/reference/).
+1. `CreateOperation` - ✨ Crafting items.
+2. `DeleteOperation` - 🗑️ Bidding goodbye to items. Returns a boolean status.
+3. `ListOperation` - 📋 Fetching a cascade of items with diverse parameters.
+4. `RetrieveOperation` - 🔍 Pinpointing a single item via its ID.
+5. `UpdateOperation` - 🔄 Infusing fresh life into items.
+6. `CustomOperation` - 🎨 For those rare moments demanding a personalized touch.
 
-Each mixin of about operation takes 2 type parameters.
-1. `T` - The type of the response we will be receiving from the API if the request is a success.
-2. `R` - The type of the request class which we created for this operation.
+Explore these in-depth in the [Wordpress Rest API Handbook](https://developer.wordpress.org/rest-api/reference/).
 
-### Registering the new interface
+## 📌 3. Registering the Masterpiece Interface
 
-Once above steps are completed, we will need to register the interface to invoke the defined operations.
+With the meticulous crafting complete, unveil the interface to **wordpress_client**.
 
+🔍 **Code to Spotlight**:
 ```dart
 client.register<MyInterface, MyResponse>(
     interface: MyInterface(),
     decoder: MyResponse.fromJson,
     encoder: (instance) => (instance as MyResponse).toJson(),
-    key: 'my_interface', // Optional, helps to identify this instance when there are multiple interfaces of same type.
-    overriteIfTypeExists: true, // Optional
-  );
+    key: 'my_interface', 
+    overriteIfTypeExists: true,
+);
 ```
 
-`register` method takes 2 type parameters,
-1. Interface Type - The type of the interface which is to be registered.
-2. Response Type - The type of the response which is to be processed on this interface.
+🚨 **A Gentle Reminder**: Certain keys (`me`, `posts`, `categories`, `comments`, `media`, `tags`, `users`) already belong to the exclusive club of **wordpress_client**. Attempting to use these? Expect some fiery exceptions!
 
-It takes 5 named parameters:
-1. `interface` - The instance of the interface.
-2. `key` - The Unique key which will be used to identify this interface. (Optional)
-3. `decoder` - The method which will be used to decode the response received from the API call.
-4. `encoder` - The method which will be used to encode the object if a need arise.
-5. `overriteIfTypeExists` - Normally, if an already registered interface is registered again, it will throw an exception. If we wish to replace the previous instance of the interface with the new one, we can set this value to true. By default, it is false.
+## 🚀 4. Unleashing the Requests
 
-**NOTE**
+With the interface primed, it's showtime! Relay those requests effortlessly.
 
-Some keys used for interfaces are registered already and being used internally. Registering with same key will throw an exception.
-Some keys which are already occupied:
-
-- `me`
-- `posts`
-- `categories`
-- `comments`
-- `media`
-- `tags`
-- `users`
-
-### Sending Requests
-
-Now the interface is ready to relay the requests.
-
-simply get the interface, and invoke the required operation on it.
-
-Sample implmentation:
-
+🔍 **Sample Ride**:
 ```dart
 final myInterface = client.get<MyInterface>('my_interface');
 
@@ -157,8 +116,8 @@ switch (response) {
 }
 ```
 
-For more general examples, Checkout library source files of how `posts` endpoint is implemented.
+For a grand tour of quintessential examples, visit the following:
 
-- [Post Interface](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/interface/posts.dart)
-- [List Post](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/requests/list/list_post.dart)
-- [Post Response](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/responses/post_response.dart)
+- 📜 [Post Interface](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/interface/posts.dart)
+- 📜 [List Post](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/requests/list/list_post.dart)
+- 📜 [Post Response](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/responses/post_response.dart)
