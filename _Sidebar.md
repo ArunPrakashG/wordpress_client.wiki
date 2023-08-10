@@ -1,6 +1,6 @@
 ## 📘 **wordpress_client Wiki**
 
-- [🚀 Welcome to our Wiki! 📖](https://github.com/ArunPrakashG/wordpress_client/wiki)
+- [🚀 Welcome to our Wiki!](https://github.com/ArunPrakashG/wordpress_client/wiki)
 - [📚 Usage](https://github.com/ArunPrakashG/wordpress_client/wiki/%F0%9F%93%9A-Usage)
 - [🚀 Using Custom Requests](https://github.com/ArunPrakashG/wordpress_client/wiki/%F0%9F%9A%80-Using-Custom-Requests)
 - [🛡 Authorization](https://github.com/ArunPrakashG/wordpress_client/wiki/%F0%9F%9B%A1-Authorization)
