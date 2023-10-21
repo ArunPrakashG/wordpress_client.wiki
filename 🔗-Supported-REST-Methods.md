@@ -1,16 +1,17 @@
 |                    | 📝 (Create) | 📖 (Read) | 🔄 (Update) | 🗑️ (Delete) |
 | ------------------ | ----------- | -------- | ----------- | ----------- |
-| **Posts**          | ✅          | ✅       | ✅          | ✅          |
-| **Pages**          | ✅          | ✅       | ✅          | ✅          |
-| **Comments**       | ✅          | ✅       | ✅          | ✅          |
-| **Categories**     | ✅          | ✅       | ✅          | ✅          |
-| **Tags**           | ✅          | ✅       | ✅          | ✅          |
-| **Users**          | ✅          | ✅       | ✅          | ✅          |
-| **Me**             | ✅          | ✅       | ✅          | ✅          |
-| **Media**          | ✅          | ✅       | ✅          | ✅          |
-| **Search**         | ❌          | ✅       | ❌          | ❌          |
-| **Post Revisions** | ❌          | ❌       | ❌          | ❌          |
-| **Taxonomies**     | ❌          | ❌       | ❌          | ❌          |
-| **Post Types**     | ❌          | ❌       | ❌          | ❌          |
-| **Post Statuses**  | ❌          | ❌       | ❌          | ❌          |
-| **Settings**       | ❌          | ❌       | ❌          | ❌          |
+| Posts          |   ✅   |  ✅  |   ✅   |   ✅   |
+| Comments       |   ✅   |  ✅  |   ✅   |   ✅   |
+| Categories     |   ✅   |  ✅  |   ✅   |   ✅   |
+| Tags           |   ✅   |  ✅  |   ✅   |   ✅   |
+| Users          |   ✅   |  ✅  |   ✅   |   ✅   |
+| Me             |   ✅   |  ✅  |   ✅   |   ✅   |
+| Media          |   ✅   |  ✅  |   ✅   |   ✅   |
+| Pages          |   ✅   |  ✅  |   ✅   |   ✅   |
+| Application Passwords |   ✅   |  ✅  |   ✅   |   ✅   |
+| Search         |   ❌   |  ✅  |   ❌   |   ❌   |
+| Post Revisions |   ❌   |  ❌  |   ❌   |   ❌   |
+| Taxonomies     |   ❌   |  ❌  |   ❌   |   ❌   |
+| Post Types     |   ❌   |  ❌  |   ❌   |   ❌   |
+| Post Statuses  |   ❌   |  ❌  |   ❌   |   ❌   |
+| Settings       |   ❌   |  ❌  |   ❌   |   ❌   |
