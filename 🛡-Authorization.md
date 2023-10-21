@@ -6,7 +6,7 @@ The **wordpress_client** offers a blend of simplicity and power in its authoriza
 
 Within its architecture, **wordpress_client** is pre-configured with three pivotal authorization techniques:
 
-- `BasicAuth`: 📖 [Basic Auth](https://github.com/WP-API/Basic-Auth) by The WordPress Team 🚧 (Yet to be tested)
+- `AppPasswordAuth`: 📖 [App Password Auth](https://developer.wordpress.org/rest-api/reference/application-passwords/#retrieve-a-application-password) by The WordPress Team
   
 - `BasicJwtAuth`: 🛠 [Basic JWT Authentication](https://wordpress.org/plugins/jwt-authentication-for-wp-rest-api/) by Enrique Chavez (Note: No longer under active development)
   
