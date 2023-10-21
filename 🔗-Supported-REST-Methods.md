@@ -9,7 +9,7 @@
 | Media          |   ✅   |  ✅  |   ✅   |   ✅   |
 | Pages          |   ✅   |  ✅  |   ✅   |   ✅   |
 | Application Passwords |   ✅   |  ✅  |   ✅   |   ✅   |
-| Search         |   ❌   |  ✅  |   ❌   |   ❌   |
+| Search         |   -   |  ✅  |   -   |   -   |
 | Post Revisions |   ❌   |  ❌  |   ❌   |   ❌   |
 | Taxonomies     |   ❌   |  ❌  |   ❌   |   ❌   |
 | Post Types     |   ❌   |  ❌  |   ❌   |   ❌   |
