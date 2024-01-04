@@ -94,3 +94,18 @@ Once you have a `WordpressResponse`, it's crucial to differentiate between `Word
 
 - For a `WordpressSuccessResponse`, the response's data is found in the `data` property.
 - For a `WordpressFailureResponse`, error details are available in the `error` property.
+
+## 🚀 Raw Requests
+
+In the traditional approach of using model classes from the library, it may not be possible to integrate the package with database solutions to either cache or store the received response. Raw requests helps in this sector where it simplifies adding a new custom model class for the requests. It does so by not parsing the received response inside the library but offload it to the developer.
+
+To send a raw request, you can use the method which ends with `Raw` in respective interface. for example, on `posts`, simply call `posts.listRaw(...)` with the associated request class to get a raw response. The raw response contains the body which is received from the API, and other details such as duration, headers, extra data etc. It also contains many helpful methods to map the response to the required model class.
+
+```dart
+final WordpressRawResponse response = await client.posts.listRaw(
+    ListPostRequest(
+      perPage: 5,
+      order: Order.asc,
+    ),
+);
+```
