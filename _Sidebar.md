@@ -8,4 +8,3 @@
 - [🛡 Authorization](https://github.com/ArunPrakashG/wordpress_client/wiki/Authorization)
 - [🔗 Supported REST Methods](https://github.com/ArunPrakashG/wordpress_client/wiki/Supported-REST-Methods)
 - [📜 API Changelog](https://github.com/ArunPrakashG/wordpress_client/wiki/API-Changelog)
-- [Integration with Local Database](https://github.com/ArunPrakashG/wordpress_client/wiki/Integration-with-Storage-Packages)
