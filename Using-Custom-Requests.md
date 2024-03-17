@@ -1,10 +1,10 @@
-Dive into the world of **wordpress_client** where crafting bespoke support for a plethora of CRUD operations is an art! Mixins are your magic wand here. Let's break down the customization into five illuminating steps. 🎨
+Dive into **wordpress_client** to streamline CRUD operations effortlessly! Here's a quick guide in five simple steps:
 
-## 📁 1. Sculpting the Request Class
+## 📁 1. Create the Request Class
 
-Request classes encapsulate data dispatched to the server: the headers, body, and query parameters. Extend from `IRequest` to employ the might of the `build()` method. This equips you to stipulate the request URL and the designated HTTP method.
+Request classes handle data sent to the server. Extend `IRequest` and use the `build()` method to set the request URL and HTTP method.
 
-🔍 **Sample Implementation**:
+🔍 **Example**:
 ```dart
 import 'dart:async';
 import 'package:wordpress_client/wordpress_client.dart';
@@ -48,11 +48,11 @@ final class MyRequest extends IRequest {
 }
 ```
 
-## 🌉 2. Designing the Interface
+## 🌉 2. Design the Interface
 
-Consider interfaces in `WordpressClient` as eloquent bridges that link the caller to the internal orchestrator. They spotlight operations executable on endpoints (yes, the CRUD gems!). Every interface should inherit from `IRequestInterface`. With the sprinkling of mixins, your interface instantly knows how to send a request. Pure magic!
+Interfaces in `WordpressClient` link callers to internal operations. Inherit from `IRequestInterface` and use mixins for instant request capabilities.
 
-🔍 **Sample Implementation**:
+🔍 **Example**:
 ```dart
 import 'package:wordpress_client/wordpress_client.dart';
 import 'my_request.dart';
@@ -62,22 +62,11 @@ final class MyInterface extends IRequestInterface
     with ListOperation<MyResponse, MyRequest> {}
 ```
 
-📚 Did you know? There are **6 captivating operations** at your disposal:
+## 📚 3. Register the Interface
 
-1. `CreateOperation` - ✨ Crafting items.
-2. `DeleteOperation` - 🗑️ Bidding goodbye to items. Returns a boolean status.
-3. `ListOperation` - 📋 Fetching a cascade of items with diverse parameters.
-4. `RetrieveOperation` - 🔍 Pinpointing a single item via its ID.
-5. `UpdateOperation` - 🔄 Infusing fresh life into items.
-6. `CustomOperation` - 🎨 For those rare moments demanding a personalized touch.
+Unveil your crafted interface to **wordpress_client**. Here's how:
 
-Explore these in-depth in the [Wordpress Rest API Handbook](https://developer.wordpress.org/rest-api/reference/).
-
-## 📌 3. Registering the Masterpiece Interface
-
-With the meticulous crafting complete, unveil the interface to **wordpress_client**.
-
-🔍 **Code to Spotlight**:
+🔍 **Code**:
 ```dart
 client.register<MyInterface, MyResponse>(
     interface: MyInterface(),
@@ -88,13 +77,13 @@ client.register<MyInterface, MyResponse>(
 );
 ```
 
-🚨 **A Gentle Reminder**: Certain keys (`me`, `posts`, `categories`, `comments`, `media`, `tags`, `users`) already belong to the exclusive club of **wordpress_client**. Attempting to use these? Expect some fiery exceptions!
+🚨 **Note**: Some keys like `me`, `posts`, and others belong exclusively to **wordpress_client**. Be cautious when using them.
 
-## 🚀 4. Unleashing the Requests
+## 🚀 4. Send Requests
 
-With the interface primed, it's showtime! Relay those requests effortlessly.
+Once your interface is set, it's time to send requests effortlessly!
 
-🔍 **Sample Ride**:
+🔍 **Example**:
 ```dart
 final myInterface = client.get<MyInterface>('my_interface');
 
@@ -114,7 +103,7 @@ switch (response) {
 }
 ```
 
-For a grand tour of quintessential examples, visit the following:
+That's it! For more examples, check out the links below:
 
 - 📜 [Post Interface](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/interface/posts.dart)
 - 📜 [List Post](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/requests/list/list_post.dart)
