@@ -1,10 +1,12 @@
-Engaging with WordPress often necessitates the need for proper authorization, especially for tasks such as content creation, updates, and deletions. In specific scenarios, to extract enhanced details from the API, you might need to set the context of list requests to 'edit'. This, too, demands authorization, with the default being the `view` context.
+## 🎖 **WordPress Authorization Guide**
 
-The **wordpress_client** offers a blend of simplicity and power in its authorization framework, simultaneously providing developers the leeway to craft their distinct custom authorization methods by extending the foundational class.
+Working with WordPress often requires proper authorization, especially for tasks like creating, updating, and deleting content. Sometimes, to get more detailed information from the API, you need to set the context of list requests to 'edit', which also needs authorization, with the default being the 'view' context.
 
-## 🎖 Built-in Authorization Methods
+The **wordpress_client** makes authorization simple yet powerful. It also lets developers create their custom authorization methods by extending the base class.
 
-Within its architecture, **wordpress_client** is pre-configured with three pivotal authorization techniques:
+### 🎨 **Built-in Authorization Methods**
+
+**wordpress_client** comes with three main authorization methods:
 
 - `AppPasswordAuth`: 📖 [App Password Auth](https://developer.wordpress.org/rest-api/reference/application-passwords/#retrieve-a-application-password) by The WordPress Team
   
@@ -12,25 +14,27 @@ Within its architecture, **wordpress_client** is pre-configured with three pivot
   
 - `UsefulJwtAuth`: 🌟 [Useful JWT Authentication](https://github.com/usefulteam/jwt-auth) by Useful Team (Highly Recommended!)
 
-For each of these methods, a dedicated class with the same nomenclature exists. Incorporating them is straightforward — you can either pass the respective class with every API request or designate it as the default during the client's instantiation.
+You can easily use these methods by passing the respective class with every API request or setting it as the default during the client's setup.
 
-## 🎨 Craft Your Custom Authorization
+### 🎨 **Craft Your Custom Authorization**
 
-Aspiring to concoct a unique authorization style? Extending the foundational base is a cinch. For a tangible illustration, explore [UsefulJwtAuth](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/authorization/methods/useful_jwt.dart) and its nuanced implementation of JWT Authentication.
+Want to create your own authorization style? It's simple!
 
-🔍 **Steps for Custom Authorization Implementation:**
-
-1. Craft your `CustomAuth` class by inheriting from the `IAuthorization` interface and weave in the necessary functions and properties:
+1. Create your `CustomAuth` class by extending the `IAuthorization` interface and adding the necessary functions and properties.
 
 ```dart
 import 'package:wordpress_client/wordpress_client.dart';
 
-final class CustomAuth extends IAuthorization {
+class CustomAuth extends IAuthorization {
   CustomAuth({
-    required super.userName,
-    required super.password,
-    super.events,
+    required this.userName,
+    required this.password,
+    this.events,
   });
+
+  final String userName;
+  final String password;
+  final dynamic events;
 
   @override
   bool get isValidAuth => throw UnimplementedError();
@@ -65,43 +69,36 @@ final class CustomAuth extends IAuthorization {
 }
 ```
 
-2. For deploying this tailor-made authorization for regular requests, just forward the `CustomAuth` object as an argument to the pertinent request instance:
+2. Use this custom authorization for regular requests by passing the `CustomAuth` object with the request.
 
 ```dart
-// It's prudent to keep this instance within a Provider or a similar pattern. This ensures we aren't fabricating a new instance for every solitary request.
-// The authorization state is ensconced within these instances, and repeatedly generating them would obliterate the state.
-final auth = UsefulJwtAuth(
-    userName: 'username',
-    password: 'password',
+final auth = CustomAuth(
+  userName: 'username',
+  password: 'password',
 );
 
 final response = await client.media.list(
-    ListMediaRequest(
-      authorization: auth,
-    ),
+  ListMediaRequest(
+    authorization: auth,
+  ),
 );
 ```
 
-3. To consistently apply this authorization for all commands from a singular `WordpressClient` instance, anoint it as the default during the client's creation:
+3. For all requests from a single `WordpressClient` instance, set it as the default during client setup.
 
 ```dart
-// Existing WordpressClient instances don't demand reincarnation solely for the sake of authorization setting. Just employ the `reconfigureClient(...)` method.
-client.reconfigureClient((builder) => builder
-      .withDefaultAuthorization(auth)
-      .build());
-
-// Alternatively, while breathing life into a new WordpressClient instance, you can readily provide default authorization via the constructor's builder parameter.
 final client = WordpressClient(
-    baseUrl: baseUrl,
-    bootstrapper: (bootstrapper) => bootstrapper
-        .withDebugMode(false)
-        .withDefaultAuthorization(auth)
-        .build(),
-  );
+  baseUrl: baseUrl,
+  bootstrapper: (bootstrapper) => bootstrapper
+      .withDefaultAuthorization(auth)
+      .build(),
+);
+
+client.initialize();
 ```
 
-📌 **Points to Reflect:**
+📌 **Things to Remember:**
   
-- When a class originates from `IAuthorization`, a ready-to-use Dio network client, equipped with the Base URL, is proffered through the ```clientFactoryProvider(...)``` function. It's imperative to seize this client within a localized variable for subsequent internal requests.
+- When using `IAuthorization`, you get a ready-to-use Dio network client with the Base URL through the `clientFactoryProvider(...)` function. Remember to store this client locally for subsequent requests.
   
-- 🌐 We're fervently working towards refining this mechanism in upcoming releases.
+- 🌐 We're continuously improving this process in future releases.
