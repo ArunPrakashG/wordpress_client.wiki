@@ -9,3 +9,4 @@
 - [🔗 Supported REST Methods](https://github.com/ArunPrakashG/wordpress_client/wiki/Supported-REST-Methods)
 - [📜 API Changelog](https://github.com/ArunPrakashG/wordpress_client/wiki/API-Changelog)
 - [🔄 Middlewares](https://github.com/ArunPrakashG/wordpress_client/wiki/Middlewares)
+- [💫 Parallel Requests](https://github.com/ArunPrakashG/wordpress_client/wiki/Parallel-Requests)
