@@ -15,6 +15,15 @@ final class MyRequest extends IRequest {
     this.page = 1,
     this.perPage = 10,
     super.cancelToken,
+    super.authorization,
+    super.events,
+    super.receiveTimeout,
+    super.requireAuth = false,
+    super.sendTimeout,
+    super.validator,
+    super.extra,
+    super.headers,
+    super.queryParameters,
   });
 
   RequestContext? context;
@@ -27,7 +36,9 @@ final class MyRequest extends IRequest {
     final queryParameters = <String, String>{}
       ..addIfNotNull('context', context?.name)
       ..addIfNotNull('page', page)
-      ..addIfNotNull('per_page', perPage);
+      ..addIfNotNull('per_page', perPage)
+      ..addAllIfNotNull(this.queryParameters)
+      ..addAllIfNotNull(extra);
 
     return WordpressRequest(
       url: RequestUrl.absoluteMerge(
