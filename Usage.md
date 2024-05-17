@@ -30,9 +30,6 @@ Initialize the `WordpressClient` using either the simple or advanced method. Ens
 ```dart
 final baseUrl = Uri.parse('https://example.com/wp-json/wp/v2');
 final client = WordpressClient(baseUrl: baseUrl);
-
-// Typically invoked during app initialization (e.g., on a splash screen)
-client.initialize();
 ```
 
 #### 🔵 Advanced Method
@@ -54,8 +51,6 @@ final client = WordpressClient(
         )
         .build(),
 );
-
-client.initialize();
 ```
 
 That's it! You're now equipped to seamlessly integrate WordPress functionalities into your Dart project using `wordpress_client`. Happy coding!
