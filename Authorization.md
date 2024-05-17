@@ -93,8 +93,6 @@ final client = WordpressClient(
       .withDefaultAuthorization(auth)
       .build(),
 );
-
-client.initialize();
 ```
 
 📌 **Things to Remember:**
