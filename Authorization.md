@@ -29,12 +29,11 @@ class CustomAuth extends IAuthorization {
   CustomAuth({
     required this.userName,
     required this.password,
-    this.events,
+    super.events,
   });
 
   final String userName;
   final String password;
-  final dynamic events;
 
   @override
   bool get isValidAuth => throw UnimplementedError();
