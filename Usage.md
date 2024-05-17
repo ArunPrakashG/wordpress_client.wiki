@@ -53,4 +53,7 @@ final client = WordpressClient(
 );
 ```
 
+### With custom `Dio` instance
+`wordpress_client` also offers the flexibility of using a custom `Dio` instance with the client. This can be achieved by calling `WordpressClient.fromDioInstance(...)` constructor and by passing the `Dio` instance via the `instance` parameter.
+
 That's it! You're now equipped to seamlessly integrate WordPress functionalities into your Dart project using `wordpress_client`. Happy coding!
