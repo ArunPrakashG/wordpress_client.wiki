@@ -21,6 +21,7 @@
 | Block Types              |      -      |    ✅     |      -      |      -      |
 | Block Renderer (custom)  |      -      |    ✅     |      -      |      -      |
 | Block Directory (search) |      -      |    ✅     |      -      |      -      |
+| Pattern Directory Items  |      -      |    ✅     |      -      |      -      |
 | Templates                |     ✅      |    ✅     |     ✅      |     ✅      |
 | Template Parts           |     ✅      |    ✅     |     ✅      |     ✅      |
 | Template Revisions       |      -      |    ✅     |      -      |     ✅      |

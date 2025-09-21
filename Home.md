@@ -30,6 +30,11 @@ In this wiki, you'll find straightforward guides to help you set up and master *
 - 🔄 [Middlewares](./Middlewares) — intercept and enhance requests/responses
 - 📜 [API Changelog](./API-Changelog) — notable API changes
 
+#### Fluent Queries & Helpers
+
+- 🌊 Fluent Queries: Start chains from `client.<interface>.query` — no seed class required. Use helpers like `withPage`, `withPerPage`, `withSearch`, `withOrder`, etc., then call `execute()`.
+- 🧩 Interface Extensions: Quick shortcuts under `client.<interface>.extensions` (e.g., `getById`, `findBySlug`, `listAll`).
+
 #### Advanced Topics
 
 - 🧩 [Interfaces & Extensions](./Interfaces-and-Extensions)
