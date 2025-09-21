@@ -29,3 +29,10 @@ In this wiki, you'll find straightforward guides to help you set up and master *
 - 🧪 [Raw Requests](./Raw-Requests) — raw responses and custom requests
 - 🔄 [Middlewares](./Middlewares) — intercept and enhance requests/responses
 - 📜 [API Changelog](./API-Changelog) — notable API changes
+
+#### Advanced Topics
+- 🧩 [Interfaces & Extensions](./Interfaces-and-Extensions)
+- 🛡️ [Error Handling & Responses](./Error-Handling-and-Responses)
+- ⚙️ [Bootstrap & Configuration](./Bootstrap-and-Configuration)
+- 📊 [Events & Statistics](./Events-and-Statistics)
+- 📚 [Pagination & Finders](./Pagination-and-Finders)
