@@ -25,6 +25,7 @@ final client = WordpressClient.forSite(
 ```
 
 References:
+
 - App Passwords: 📖 https://make.wordpress.org/core/2020/11/05/application-passwords-integration-guide/
 - Useful JWT: 🌟 https://github.com/usefulteam/jwt-auth
 - Basic JWT: 🛠 https://wordpress.org/plugins/jwt-authentication-for-wp-rest-api/

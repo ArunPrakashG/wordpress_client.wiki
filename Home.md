@@ -14,3 +14,18 @@ Our aim with **wordpress_client** is simple: to provide a reliable, efficient so
 
 ✨ **What You'll Find Here**  
 In this wiki, you'll find straightforward guides to help you set up and master **wordpress_client**. Let's dive in and unlock its full potential together!
+
+---
+
+### 🧭 Start Here
+
+- 🚀 [Usage](./Usage) — install, initialize, and best practices
+- 📩 [Sending Requests](./Sending-Requests) — list/retrieve/create/update/delete
+- 🛡 [Authorization](./Authorization) — App Passwords, Useful JWT, and custom auth
+- ⚡ [Parallel Requests](./Parallel-Requests) — batch operations with merge helpers
+- 🧠 [Caching](./Caching) — simple GET cache via middleware
+- 🔗 [Supported REST Methods](./Supported-REST-Methods) — endpoint coverage table
+- 🧰 [Using Custom Requests](./Using-Custom-Requests) — extend the client for custom endpoints
+- 🧪 [Raw Requests](./Raw-Requests) — raw responses and custom requests
+- 🔄 [Middlewares](./Middlewares) — intercept and enhance requests/responses
+- 📜 [API Changelog](./API-Changelog) — notable API changes

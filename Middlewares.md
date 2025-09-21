@@ -16,6 +16,7 @@ The IWordpressMiddleware is an abstract base class that defines a contract for m
 - `onUnload`: This method is called when the middleware is unloaded. It can be used to perform cleanup operations.
 
 Here's an example of a middleware that logs each request and response:
+
 ```dart
 class LoggingMiddleware extends IWordpressMiddleware {
   @override
@@ -66,4 +67,5 @@ client.removeMiddleware(
     'LoggingMiddleware',
 );
 ```
+
 > If you don’t want to create a class, use `DelegatedMiddleware` and pass callbacks in the constructor.
