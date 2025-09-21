@@ -1,6 +1,6 @@
-## Middlewares
+## 🧩 Middlewares
 
-Middlewares are special classes designed to interact with a request or a response and modify them before they are executed from outside the scope of the request caller.
+Middlewares are classes that can inspect/modify requests and responses outside of the request caller.
 
 Consider a scenario where you need to add an authorization logic to your application. You can easily use middleware for this instead of managing the loading the key or details from persistent storage system while the client is being initialized or anywhere else.
 
@@ -45,7 +45,7 @@ class LoggingMiddleware extends IWordpressMiddleware {
 }
 ```
 
-> Note that, no two middleware in a `WordpressClient` instance should have the same `name`. This will throw an exception while trying to register the middleware.
+> Note: No two middleware in a `WordpressClient` instance should share the same `name`.
 
 ### Registering a middleware
 
@@ -66,4 +66,4 @@ client.removeMiddleware(
     'LoggingMiddleware',
 );
 ```
-> If you do not want to create a new class for middleware, you can simply use the `DeletegatedMiddleware` instance and use the callbacks defined in the constructor to handle the request and responses directly.
+> If you don’t want to create a class, use `DelegatedMiddleware` and pass callbacks in the constructor.

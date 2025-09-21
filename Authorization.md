@@ -6,15 +6,28 @@ The **wordpress_client** makes authorization simple yet powerful. It also lets d
 
 ### 🎨 **Built-in Authorization Methods**
 
-**wordpress_client** comes with three main authorization methods:
+Use the one‑liner helpers for a clean setup:
 
-- `AppPasswordAuth`: 📖 [App Password Auth](https://developer.wordpress.org/rest-api/reference/application-passwords/#retrieve-a-application-password) by The WordPress Team
-  
-- `BasicJwtAuth`: 🛠 [Basic JWT Authentication](https://wordpress.org/plugins/jwt-authentication-for-wp-rest-api/) by Enrique Chavez (Note: No longer under active development)
-  
-- `UsefulJwtAuth`: 🌟 [Useful JWT Authentication](https://github.com/usefulteam/jwt-auth) by Useful Team (Highly Recommended!)
+```dart
+final client = WordpressClient.forSite(
+  siteUrl: Uri.parse('https://example.com'),
+  bootstrapper: (b) => b
+    .withDefaultAuthorization(
+      // Recommended: App Passwords (WordPress 5.6+)
+      WordpressAuth.appPassword(user: 'user', appPassword: 'xxxx-xxxx'),
+      // Or Useful JWT (plugin required)
+      // WordpressAuth.usefulJwt(user: 'user', password: 'pass', device: 'my-device')
+      // Or Basic JWT (legacy plugin)
+      // WordpressAuth.basicJwt(user: 'user', password: 'pass')
+    )
+    .build(),
+);
+```
 
-You can easily use these methods by passing the respective class with every API request or setting it as the default during the client's setup.
+References:
+- App Passwords: 📖 https://make.wordpress.org/core/2020/11/05/application-passwords-integration-guide/
+- Useful JWT: 🌟 https://github.com/usefulteam/jwt-auth
+- Basic JWT: 🛠 https://wordpress.org/plugins/jwt-authentication-for-wp-rest-api/
 
 ### 🎨 **Craft Your Custom Authorization**
 
@@ -83,7 +96,7 @@ final response = await client.media.list(
 );
 ```
 
-3. For all requests from a single `WordpressClient` instance, set it as the default during client setup.
+3. For all requests from a single `WordpressClient` instance, set it as the default during client setup (as shown above).
 
 ```dart
 final client = WordpressClient(
@@ -94,8 +107,8 @@ final client = WordpressClient(
 );
 ```
 
-📌 **Things to Remember:**
-  
-- When using `IAuthorization`, you get a ready-to-use Dio network client with the Base URL through the `clientFactoryProvider(...)` function. Remember to store this client locally for subsequent requests.
-  
-- 🌐 We're continuously improving this process in future releases.
+📌 **Notes:**
+
+- Useful JWT requires plugin setup (JWT_SECRET, headers). The client will capture refresh cookies and auto‑retry once on 401 by attempting re‑auth.
+- `IAuthorization.clientFactoryProvider(Dio)` exposes the configured HTTP client; store it if your auth needs custom calls.
+- You can still pass an `authorization` per‑request to override the default.

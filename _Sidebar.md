@@ -10,3 +10,4 @@
 - [📜 API Changelog](https://github.com/ArunPrakashG/wordpress_client/wiki/API-Changelog)
 - [🔄 Middlewares](https://github.com/ArunPrakashG/wordpress_client/wiki/Middlewares)
 - [💫 Parallel Requests](https://github.com/ArunPrakashG/wordpress_client/wiki/Parallel-Requests)
+- [🧠 Caching](https://github.com/ArunPrakashG/wordpress_client/wiki/Caching)

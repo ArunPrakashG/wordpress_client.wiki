@@ -22,6 +22,22 @@ final result = wpResponse.map(
       return <Post>[];
     },
 );
+
+// Dart 3 pattern matching
+switch (wpResponse) {
+  case WordpressSuccessResponse():
+    final posts = wpResponse.data; // typed List<Post>
+    break;
+  case WordpressFailureResponse():
+    final err = wpResponse.error;
+    break;
+}
+
+// Expect success or throw a helpful error
+final posts = (await client.posts.list(ListPostRequest(perPage: 10))).dataOrThrow();
+
+// Convenience extension helpers also exist
+final one = await client.posts.extensions.getById(123);
 ```
 
 ### 🔍 `WordpressResponse` Insights

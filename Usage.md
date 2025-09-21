@@ -23,13 +23,20 @@ import 'package:wordpress_client/wordpress_client.dart';
 
 ### 3. **Client Initialization**
 
-Initialize the `WordpressClient` using either the simple or advanced method. Ensure to initialize the client once and store its instance for subsequent usage.
+Initialize the `WordpressClient` using either the simple or advanced method. Create it once and reuse the instance across your app.
 
-#### 🟢 Simple Method
+#### 🟢 Simple Method (REST base)
 
 ```dart
 final baseUrl = Uri.parse('https://example.com/wp-json/wp/v2');
 final client = WordpressClient(baseUrl: baseUrl);
+```
+
+#### 🟣 From Site Root (auto‑discovers /wp-json/wp/v2)
+```dart
+final client = WordpressClient.forSite(
+  siteUrl: Uri.parse('https://example.com'),
+);
 ```
 
 #### 🔵 Advanced Method
@@ -44,10 +51,12 @@ final client = WordpressClient(
         })
         .withDebugMode(true)
         .withDefaultAuthorization(
-          UsefulJwtAuth(
-            userName: 'username',
-            password: 'password',
+          WordpressAuth.appPassword(
+            user: 'username',
+            appPassword: 'xxxx-xxxx',
           ),
+          // or: WordpressAuth.usefulJwt(user: 'username', password: 'password', device: 'device-id')
+          // or: WordpressAuth.basicJwt(user: 'username', password: 'password')
         )
         .build(),
 );
