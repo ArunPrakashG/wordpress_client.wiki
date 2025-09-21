@@ -1,10 +1,12 @@
 ## 🛡️ Error Handling & Responses
 
 All operations return `WordpressResponse<T>` which is either:
+
 - `WordpressSuccessResponse<T>` with `data`, `code`, `message`, `headers`, `duration`
 - `WordpressFailureResponse` with `error`, `code`, `headers`, `duration`
 
 ### Options to handle responses
+
 ```dart
 final resp = await client.posts.list(ListPostRequest(perPage: 10));
 
@@ -31,7 +33,9 @@ final code = resp.code;
 ```
 
 ### Raw responses
+
 If you need untyped responses for storage or custom parsing, use the `raw` APIs.
+
 ```dart
 final raw = await client.raw(
   WordpressRequest(

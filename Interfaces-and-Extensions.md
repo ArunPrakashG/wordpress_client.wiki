@@ -3,18 +3,22 @@
 `wordpress_client` keeps the core API focused by exposing typed request classes and optional convenience extensions.
 
 ### Core pattern
+
 - Each resource is represented by an interface (e.g., `PostsInterface`)
 - Requests are explicit: `ListPostRequest`, `RetrievePostRequest`, `CreatePostRequest`, etc.
 - Interfaces mix in operations: `ListOperation<T, R>`, `RetrieveOperation<T, R>`, `CreateOperation<T, R>`, `UpdateOperation<T, R>`, `DeleteOperation<R>`
 
 ### Using interfaces directly
+
 ```dart
 final res = await client.posts.list(ListPostRequest(perPage: 20));
 final posts = res.asSuccess().data;
 ```
 
 ### Convenience extensions
+
 To keep call sites concise, many interfaces provide an `extensions` helper with common shortcuts.
+
 ```dart
 final post = await client.posts.extensions.getById(123);
 final slug = await client.posts.extensions.findBySlug('hello-world');

@@ -3,6 +3,7 @@
 Use the `BootstrapBuilder` to configure the client: timeouts, headers, user agent, authorization, middlewares, and more.
 
 ### Common setup
+
 ```dart
 final client = WordpressClient.forSite(
   siteUrl: Uri.parse('https://example.com'),
@@ -20,10 +21,12 @@ final client = WordpressClient.forSite(
 ```
 
 ### Middlewares & Interceptors
+
 - `withMiddleware` / `withMiddlewares` to add `IWordpressMiddleware`
 - `withDioInterceptor` to add Dio interceptors (e.g., logging, retry)
 
 ### Stats & preprocessing
+
 - `withStatisticDelegate((baseUrl, count) { ... })` to observe request stats
 - `withResponsePreprocessor((raw) => true/false)` to short‑circuit response handling
 

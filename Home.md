@@ -31,6 +31,7 @@ In this wiki, you'll find straightforward guides to help you set up and master *
 - 📜 [API Changelog](./API-Changelog) — notable API changes
 
 #### Advanced Topics
+
 - 🧩 [Interfaces & Extensions](./Interfaces-and-Extensions)
 - 🛡️ [Error Handling & Responses](./Error-Handling-and-Responses)
 - ⚙️ [Bootstrap & Configuration](./Bootstrap-and-Configuration)

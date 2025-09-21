@@ -3,7 +3,9 @@
 Observe and react to request lifecycle and aggregated stats.
 
 ### Statistics
+
 Provide a callback to count requests per base URL.
+
 ```dart
 final client = WordpressClient(
   baseUrl: Uri.parse('https://example.com/wp-json/wp/v2'),
@@ -16,7 +18,9 @@ final client = WordpressClient(
 ```
 
 ### Authorization events
+
 All built‑in auths support event hooks via `AuthorizationEvents`.
+
 ```dart
 final client = WordpressClient.forSite(
   siteUrl: Uri.parse('https://example.com'),
