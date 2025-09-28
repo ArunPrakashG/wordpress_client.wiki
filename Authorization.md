@@ -113,3 +113,14 @@ final client = WordpressClient(
 - Useful JWT requires plugin setup (JWT_SECRET, headers). The client will capture refresh cookies and auto‑retry once on 401 by attempting re‑auth.
 - `IAuthorization.clientFactoryProvider(Dio)` exposes the configured HTTP client; store it if your auth needs custom calls.
 - You can still pass an `authorization` per‑request to override the default.
+
+### 🔐 GraphQL and Authorization
+
+GraphQL operations (`client.graphql.query/mutate/raw`) flow through the exact same auth pipeline as REST requests.
+
+```dart
+await client.graphql.query(
+  document: '{ viewer { id name } }',
+  requireAuth: true, // enforce auth similar to REST requests
+);
+```

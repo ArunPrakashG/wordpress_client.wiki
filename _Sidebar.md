@@ -4,6 +4,7 @@
 - [📚 Usage](https://github.com/ArunPrakashG/wordpress_client/wiki/Usage)
   - [Sending Requests](https://github.com/ArunPrakashG/wordpress_client/wiki/Sending-Requests)
   - [Raw Requests](https://github.com/ArunPrakashG/wordpress_client/wiki/Raw-Requests)
+  - [GraphQL](https://github.com/ArunPrakashG/wordpress_client/wiki/GraphQL)
 - [🚀 Using Custom Requests](https://github.com/ArunPrakashG/wordpress_client/wiki/Using-Custom-Requests)
 - [🛡 Authorization](https://github.com/ArunPrakashG/wordpress_client/wiki/Authorization)
 - [🔗 Supported REST Methods](https://github.com/ArunPrakashG/wordpress_client/wiki/Supported-REST-Methods)

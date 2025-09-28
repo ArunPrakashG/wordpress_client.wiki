@@ -27,6 +27,7 @@ In this wiki, you'll find straightforward guides to help you set up and master *
 - 🔗 [Supported REST Methods](./Supported-REST-Methods) — endpoint coverage table
 - 🧰 [Using Custom Requests](./Using-Custom-Requests) — extend the client for custom endpoints
 - 🧪 [Raw Requests](./Raw-Requests) — raw responses and custom requests
+- 🧩 [GraphQL](./GraphQL) — query/mutation/raw via WPGraphQL endpoint
 - 🔄 [Middlewares](./Middlewares) — intercept and enhance requests/responses
 - 📜 [API Changelog](./API-Changelog) — notable API changes
 
