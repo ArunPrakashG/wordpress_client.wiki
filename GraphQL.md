@@ -98,6 +98,107 @@ await client.graphql.query(
 );
 ```
 
+## Registered Queries (Reusable)
+
+You can register GraphQL queries once and reuse them throughout your application. This is useful for:
+- Keeping query definitions in one place
+- Avoiding repetition of document strings and parsers
+- Managing default variables
+
+### Defining a Registered Query
+
+```dart
+final postsQuery = RegisteredQuery<List<Map<String, dynamic>>>(
+  name: 'getPosts',
+  document: '''
+    query Posts(\$limit: Int!, \$after: String) {
+      posts(first: \$limit, after: \$after) {
+        nodes { id title content }
+        pageInfo { hasNextPage endCursor }
+      }
+    }
+  ''',
+  parseData: (data) {
+    final nodes = (data['posts']?['nodes'] as List<dynamic>? ?? const [])
+        .cast<Map<String, dynamic>>();
+    return nodes;
+  },
+  defaultVariables: {'limit': 10},
+);
+
+final viewerQuery = RegisteredQuery<Map<String, dynamic>?>(
+  name: 'getViewer',
+  document: '{ viewer { id name email } }',
+  parseData: (data) => data['viewer'] as Map<String, dynamic>?,
+  requireAuth: true,
+);
+```
+
+### Registering Queries
+
+```dart
+// Register a single query
+client.graphql.register(postsQuery);
+
+// Register multiple queries at once
+client.graphql.registerAll([
+  postsQuery,
+  viewerQuery,
+]);
+
+// Overwrite an existing registration
+client.graphql.register(updatedPostsQuery, allowOverwrite: true);
+```
+
+### Executing Registered Queries
+
+```dart
+// Execute with default variables
+final result = await client.graphql.executeRegistered<List<Map<String, dynamic>>>('getPosts');
+
+// Override default variables
+final result = await client.graphql.executeRegistered<List<Map<String, dynamic>>>(
+  'getPosts',
+  variables: {'limit': 20, 'after': 'cursor123'},
+);
+
+// Handle the response
+switch (result) {
+  case WordpressSuccessResponse():
+    for (final post in result.data) {
+      print(post['title']);
+    }
+  case WordpressFailureResponse():
+    print('Error: ${result.error}');
+}
+```
+
+### Managing the Registry
+
+```dart
+// Check if a query is registered
+if (client.graphql.isRegistered('getPosts')) {
+  // ...
+}
+
+// Get all registered query names
+for (final name in client.graphql.registeredQueryNames) {
+  print('Registered: $name');
+}
+
+// Get the count of registered queries
+print('Total registered: ${client.graphql.registeredQueryCount}');
+
+// Retrieve a registered query
+final query = client.graphql.getRegistered<List<Map<String, dynamic>>>('getPosts');
+
+// Unregister a specific query
+client.graphql.unregister('getPosts');
+
+// Clear all registered queries
+client.graphql.clearRegistry();
+```
+
 ## Errors
 
 - HTTP/network failures return `WordpressFailureResponse` with `WordpressError`.
@@ -107,3 +208,4 @@ await client.graphql.query(
 
 - For maximum type-safety, define small model parsers and pass them via `parseData`.
 - You can still use middlewares, caching, and statistics with GraphQL requests.
+- Use registered queries to centralize your GraphQL documents and avoid duplication.
