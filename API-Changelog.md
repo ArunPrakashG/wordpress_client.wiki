@@ -13,6 +13,28 @@ Behaviour and API changes that can affect your code. The full list is in the [CH
 
 ---
 
+## v10.1.0
+
+Added
+
+- `client.resource<T>(restBase, decoder: ...)`: typed CRUD and pagination for custom post types and plugin collections. [Interfaces and Extensions](Interfaces-and-Extensions#custom-post-types-and-plugin-routes)
+- `client.batch`: WordPress batch endpoint with chunking and per-item results. [Interfaces and Extensions](Interfaces-and-Extensions#batch-writes)
+- `AppPasswordFlow`: browser authorize flow. [Authorization](Authorization#sign-in-through-the-browser)
+- `withEmbed()` / `withFields()` and the typed `Embedded` view (`post.embedded`). [Fluent Queries](Fluent-Queries#embed-related-data)
+- `withRequestDeduplication()` and `withMaxConcurrentRequests(n)`. [Bootstrap and Configuration](Bootstrap-and-Configuration)
+- `LoggingMiddleware` and `OfflineWriteQueue`. [Middlewares](Middlewares#built-in)
+- `Ability.requiredCapabilities`.
+
+Changed
+
+- 🟡 `WordpressEvents.onError` and `onCancel` now fire. [Events and Statistics](Events-and-Statistics)
+- 🟡 Response middlewares also see transport failures (negative `code`), and their `extra` carries the request metadata. Middlewares that assumed `onResponse` only runs for HTTP answers should check `response.code < 0`.
+- 🟡 Your own middleware named `LoggingMiddleware` now clashes with the built-in class; rename it or hide the import.
+- All interface types (`PostsInterface`, ...) are exported.
+- `Tag.count` defaults to 0 when the server omits it.
+
+---
+
 ## v10.0.0
 
 Breaking

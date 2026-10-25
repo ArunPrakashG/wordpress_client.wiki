@@ -12,11 +12,11 @@ A middleware sees every request and response of a client: REST, GraphQL and Abil
 ## Write one
 
 ```dart
-class LoggingMiddleware extends IWordpressMiddleware {
-  const LoggingMiddleware();
+class TraceMiddleware extends IWordpressMiddleware {
+  const TraceMiddleware();
 
   @override
-  String get name => 'LoggingMiddleware';       // must be unique per client
+  String get name => 'TraceMiddleware';       // must be unique per client
 
   @override
   Future<void> onLoad() async {}                // when registered
@@ -49,11 +49,11 @@ class LoggingMiddleware extends IWordpressMiddleware {
 ```dart
 final client = WordpressClient.forSite(
   siteUrl: siteUrl,
-  bootstrapper: (b) => b.withMiddleware(const LoggingMiddleware()).build(),   // at creation
+  bootstrapper: (b) => b.withMiddleware(const TraceMiddleware()).build(),   // at creation
 );
 
-client.registerMiddleware(const LoggingMiddleware());                            // later
-client.removeMiddleware('LoggingMiddleware');                                    // by name
+client.registerMiddleware(const TraceMiddleware());                            // later
+client.removeMiddleware('TraceMiddleware');                                    // by name
 client.clearMiddlewares();
 ```
 
@@ -124,6 +124,59 @@ The caller gets a failure with `RequestErrorType.middlewareAborted` (`Middleware
 ## Built in
 
 `CacheMiddleware` (via `withCache`): [Caching](Caching).
+
+### LoggingMiddleware
+
+One line per response, with credentials redacted.
+
+```dart
+b.withMiddleware(LoggingMiddleware(sink: myLogger.info))
+// GET https://example.com/wp-json/wp/v2/posts?per_page=5 -> 200 in 143 ms
+// POST https://example.com/wp-json/wp/v2/posts -> ERR connectionFailed in 12 ms
+```
+
+| Option | Default | |
+| --- | --- | --- |
+| `sink` | `print` | Receives each formatted line |
+| `logRequests` | `false` | Also log when a request starts |
+| `logHeaders` | `false` | Request and response headers |
+| `logBodies` | `false` | Bodies, cut at `maxBodyLength` (500) |
+| `redactedHeaders` | `authorization`, `cookie`, `set-cookie`, `x-api-key`, `proxy-authorization` | Values shown as `***` |
+| `redactedQueryKeys` | `password`, `token`, `key`, `secret` | Values shown as `***` |
+
+Transport failures (timeouts, connection errors, cancellations) reach `onResponse` too, with a negative `code`, so they are logged as well.
+
+### OfflineWriteQueue
+
+Keeps writes that failed because the device is offline and replays them in order when you call `flush`.
+
+```dart
+final queue = OfflineWriteQueue(store: MemoryWriteQueueStore());
+final client = WordpressClient.forSite(
+  siteUrl: siteUrl,
+  bootstrapper: (b) => b.withMiddleware(queue).withDefaultAuthorization(auth).build(),
+);
+
+final r = await client.posts.create(CreatePostRequest(title: 'Hi'));
+if (r.wasQueued) {
+  showSnack('Saved, will sync when online');         // r is still the failure response
+}
+
+// when connectivity returns, for example from a connectivity_plus listener
+final result = await queue.flush(client);
+print('${result.sent.length} sent, ${result.rejected.length} refused, ${result.remaining} left');
+```
+
+| Behaviour | |
+| --- | --- |
+| Queued | POST, PUT, PATCH, DELETE (`methods`) that fail with `connectionFailed`. Timeouts only with `queueOnTimeout: true`, because the server may already have processed the write and a replay could duplicate it |
+| Not queued | Reads, server errors (4xx/5xx), cancellations, uploads and other non JSON bodies |
+| `flush` | Oldest first. Accepted writes are removed. A 4xx refusal (`rest_forbidden`, ...) is removed and listed in `rejected`. Stops at the first write that still cannot be delivered (offline, 5xx, 408, 429) and keeps it and the rest |
+| `maxLength` | Queue size cap (default 100); writes beyond it are not queued |
+| Stored | Method, URL, query, body and the `requireAuth` flag. Headers and credentials are not stored; the replay is authorized by the client you flush with |
+
+Persist across restarts by implementing `WriteQueueStore` (`all`, `add`, `remove`) on top of `shared_preferences`, a file or a database; `QueuedWrite` has `toJson` / `fromJson`.
+
 
 ## Dio interceptors
 

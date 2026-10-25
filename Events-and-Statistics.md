@@ -25,8 +25,19 @@ await client.posts.list(ListPostRequest(
 | `onSend(sent, total)` | While the request body is uploaded |
 | `onReceive(received, total)` | While the response body is downloaded |
 | `onResponse(body)` | When the response arrives, before it is converted to a model |
+| `onError(error)` | When the request failed. A `WordpressError` from the server, or a synthetic one for failures without a body: `code` is `timeout`, `connectionFailed`, `invalidResponse`, ... or `http_<status>`; `status` is the HTTP status when there is one |
+| `onCancel()` | When the request was cancelled through its `CancelToken` |
 
-`onError` and `onCancel` exist on the class but are not invoked by the client at the moment. Handle failures through the returned `WordpressFailureResponse` ([Error Handling and Responses](Error-Handling-and-Responses)) and cancellation through your `CancelToken`.
+```dart
+await client.posts.list(ListPostRequest(
+  events: WordpressEvents(
+    onError: (e) => report('${e.code}: ${e.message}'),
+    onCancel: () => print('cancelled'),
+  ),
+));
+```
+
+A callback that throws is ignored, so it can never break the request. The returned `WordpressFailureResponse` carries the same information ([Error Handling and Responses](Error-Handling-and-Responses)).
 
 Events work with the fluent API too: `client.posts.query.onEvents(events)`.
 

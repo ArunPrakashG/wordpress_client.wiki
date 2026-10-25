@@ -29,6 +29,8 @@ final client = WordpressClient.forSite(
 | `withFollowRedirects(bool)` / `withMaxRedirects(n)` | Redirect handling |
 | `withRetryPolicy(policy)` | Automatic retries. See [Retries](Retries) |
 | `withCache({...})` | Registers `CacheMiddleware`. See [Caching](Caching) |
+| `withRequestDeduplication([enabled])` | Identical concurrent GETs (same URL, query and credentials) share one network call. Off by default |
+| `withMaxConcurrentRequests(n)` | At most `n` requests in flight; the rest wait in order. Unlimited by default |
 | `withMiddleware(m)` / `withMiddlewares(list)` | Add [middlewares](Middlewares) |
 | `withDioInterceptor(i)` | Add a Dio `Interceptor` (logging, certificate checks, ...) |
 | `withStatisticDelegate((url, count) {...})` | Observe request counts. See [Events and Statistics](Events-and-Statistics) |

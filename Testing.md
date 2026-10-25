@@ -42,7 +42,7 @@ adapter
 | `MockResponse` | Result |
 | --- | --- |
 | `MockResponse(statusCode:, body:, headers:, delay:)` | Any response. `body` can be a map, list or string |
-| `MockResponse.paged(items, total:, totalPages:)` | List with `X-WP-Total` and `X-WP-TotalPages` |
+| `MockResponse.paged(items, total:, totalPages:, delay:)` | List with `X-WP-Total` and `X-WP-TotalPages`; `delay` simulates latency (handy for testing de-duplication and concurrency limits) |
 | `MockResponse.wpError(statusCode:, code:, message:)` | A WordPress error body |
 | `MockResponse.connectionError()` | A transport failure (`NetworkFailure`) |
 | `MockResponse.timeout()` | A timeout (`NetworkFailure(kind: timeout)`) |

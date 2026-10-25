@@ -19,9 +19,10 @@ print(ability.description);
 print(ability.inputSchema);     // JSON schema (Map) or null
 print(ability.outputSchema);
 print(ability.isReadOnly);      // meta.annotations: readonly / destructive / idempotent
+print(ability.requiredCapabilities);  // WordPress capabilities the user needs, if declared
 ```
 
-Names are `namespace/ability-name`. The slash is part of the route and is handled for you.
+Names are `namespace/ability-name`. The slash is part of the route and is handled for you. The routes are `abilities`, `abilities/{namespace}/{ability}` and `abilities/{namespace}/{ability}/run` under `wp-abilities/v1` (verified against WordPress core; the developer.wordpress.org reference omits the `abilities` segment).
 
 ## Categories
 
