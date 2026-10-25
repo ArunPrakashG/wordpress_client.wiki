@@ -1,37 +1,23 @@
 # Pattern Directory Items
 
-The WordPress Pattern Directory endpoint lists reusable block patterns from the directory.
+Lists reusable block patterns from the WordPress.org pattern directory (`GET /wp/v2/pattern-directory/patterns`). Read-only; usually no authentication needed.
 
-- Endpoint: `GET /wp/v2/pattern-directory/patterns`
-- Typical query params: `search`, `page`, `per_page`, `category` (ID), `keyword` (ID), `slug`, `offset`, `order`, `orderby` (supports `favorite_count`)
-
-## Fluent usage (recommended)
+## Fluent
 
 ```dart
 final res = await client.patternDirectory.query
-  .withSearch('hero')
-  .withOrder(Order.desc)
-  // "favorite_count" is supported by the Pattern Directory endpoint
-  .withOrderBy('favorite_count')
-  .withPerPage(10)
-  .execute();
+    .withSearch('hero')
+    .withOrder(Order.desc)
+    .withOrderBy('favorite_count')      // supported by this endpoint
+    .withPerPage(10)
+    .execute();
 
-res.map(
-  onSuccess: (s) {
-    for (final p in s.data) {
-      // p is PatternDirectoryItem
-      print('${p.id}: ${p.title}');
-    }
-    return null;
-  },
-  onFailure: (f) {
-    print('Failed: ${f.message ?? ''}');
-    return null;
-  },
-);
+for (final p in res.dataOrThrow()) {
+  print('${p.id}: ${p.title}');
+}
 ```
 
-## Typed request (optional)
+## Typed request
 
 ```dart
 final res = await client.patternDirectory.list(
@@ -44,17 +30,21 @@ final res = await client.patternDirectory.list(
 );
 ```
 
-## Response model
+Other parameters: `page`, `category` (id), `keyword` (id), `slug`, `offset`.
 
-`PatternDirectoryItem` fields include:
+## Model
 
-- `id` (int)
-- `title` (String)
-- `content` (String)
-- `description` (String?)
-- `categories` (List<String>?)
-- `keywords` (List<String>?)
-- `viewportWidth` (int?)
-- `blockTypes` (List<String>?)
+`PatternDirectoryItem`:
 
-> Note: This endpoint usually does not require authentication. Behaviors may vary by site configuration.
+| Field | Type |
+| --- | --- |
+| `id` | `int` |
+| `title` | `String` |
+| `content` | `String` (block markup) |
+| `description` | `String?` |
+| `categories` | `List<String>?` |
+| `keywords` | `List<String>?` |
+| `viewportWidth` | `int?` |
+| `blockTypes` | `List<String>?` |
+
+Behaviour may vary with site configuration. See also [Fluent Queries](Fluent-Queries) and [Pagination and Finders](Pagination-and-Finders).

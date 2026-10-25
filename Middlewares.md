@@ -1,71 +1,130 @@
-## 🧩 Middlewares
+# Middlewares
 
-Middlewares are classes that can inspect/modify requests and responses outside of the request caller.
+A middleware sees every request and response of a client: REST, GraphQL and Abilities. Use it for logging, headers, token refresh, mocking, caching, metrics.
 
-Consider a scenario where you need to add an authorization logic to your application. You can easily use middleware for this instead of managing the loading the key or details from persistent storage system while the client is being initialized or anywhere else.
+## The pipeline
 
-You can simply plug in a custom middleware you have created by extending from `IWordpressMiddleware` to your client, then you can utilize the `onLoad()` and `onUnload()` methods in it to load data from your database or storage solution and save it to storage with unload method, then you can utilize the `onRequest(...)` and `onResponse(...)` methods to manipulate the request and response just before it is send to the server with complete control.
+1. `onRequest` of each middleware, in registration order. Return the (modified) request.
+2. `onExecute` of each middleware, in order. The first one that returns data (`hasData`) answers the request and the network is skipped. A middleware may also return `requestHeaders` to add headers to the real call.
+3. The network call (with [retries](Retries)).
+4. `onResponse` of each middleware, in registration order. Return the (modified) response.
 
-### IWordpressMiddleware System
-
-The IWordpressMiddleware is an abstract base class that defines a contract for middleware in a Wordpress context. It has four methods that subclasses must implement:
-
-- `onLoad`: This method is called when the middleware is loaded. It can be used to perform setup operations.
-- `onRequest`: This method is called for each incoming request. It takes a WordpressRequest object and returns a Future<WordpressRequest>. It can be used to modify the request before it's sent.
-- `onResponse`: This method is called for each response. It takes a WordpressRawResponse object and returns a Future<WordpressRawResponse>. It can be used to modify the response before it's returned to the caller.
-- `onUnload`: This method is called when the middleware is unloaded. It can be used to perform cleanup operations.
-
-Here's an example of a middleware that logs each request and response:
+## Write one
 
 ```dart
 class LoggingMiddleware extends IWordpressMiddleware {
-  @override
-  String get name => 'LoggingMiddleware';
+  const LoggingMiddleware();
 
   @override
-  Future<void> onLoad() async {
-    print('$name loaded');
-  }
+  String get name => 'LoggingMiddleware';       // must be unique per client
+
+  @override
+  Future<void> onLoad() async {}                // when registered
 
   @override
   Future<WordpressRequest> onRequest(WordpressRequest request) async {
-    print('Request: ${request.method.name} ${request.url}');
+    print('-> ${request.extra[WordpressRequest.metaMethod]} '
+        '${request.extra[WordpressRequest.metaUrl]}');
     return request;
   }
 
+  // Optional. Default: no answer, continue to the network.
+  @override
+  Future<MiddlewareRawResponse> onExecute(WordpressRequest request) async =>
+      MiddlewareRawResponse.defaultInstance();
+
   @override
   Future<WordpressRawResponse> onResponse(WordpressRawResponse response) async {
-    print('Response: ${response.statusCode} ${response.data}');
+    print('<- ${response.code} in ${response.duration.inMilliseconds} ms');
     return response;
   }
 
   @override
-  Future<void> onUnload() async {
-    print('$name unloaded');
-  }
+  Future<void> onUnload() async {}              // when removed or the client is disposed
 }
 ```
 
-> Note: No two middleware in a `WordpressClient` instance should share the same `name`.
-
-### Registering a middleware
-
-To register a new middleware (`LoggingMiddleware` in this context), you can use the `registerMiddleware(middleware)` method on `WordpressClient` instance.
+## Register and remove
 
 ```dart
-client.registerMiddleware(
-    LoggingMiddleware(),
+final client = WordpressClient.forSite(
+  siteUrl: siteUrl,
+  bootstrapper: (b) => b.withMiddleware(const LoggingMiddleware()).build(),   // at creation
+);
+
+client.registerMiddleware(const LoggingMiddleware());                            // later
+client.removeMiddleware('LoggingMiddleware');                                    // by name
+client.clearMiddlewares();
+```
+
+## Without a class
+
+```dart
+client.registerMiddleware(DelegatedMiddleware(
+  onRequestDelegate: (req) async => req.copyWith(headers: {...?req.headers, 'X-App': 'demo'}),
+  onResponseDelegate: (res) async => res,
+  onExecuteDelegate: (req) async => MiddlewareRawResponse.defaultInstance(),    // optional
+  initializeDelegate: () async {},                                              // optional
+  onRemovedDelegate: () async {},                                               // optional
+));
+```
+
+## What a request carries
+
+`request.extra` holds local metadata that is never sent to the server and is copied onto `response.extra`.
+
+| Key | Value |
+| --- | --- |
+| `WordpressRequest.metaMethod` | `get`, `post`, ... |
+| `WordpressRequest.metaUrl` | Full URL without the query string |
+| `WordpressRequest.metaQuery` | Sorted, `&`-joined query string |
+| `WordpressRequest.metaAttempts` (response) | Number of tries, see [Retries](Retries) |
+| `WordpressRequest.metaKeepCache` | Set to `true` on a `POST` that must not clear the cache |
+
+## Answer from `onExecute`
+
+```dart
+@override
+Future<MiddlewareRawResponse> onExecute(WordpressRequest request) async {
+  final hit = store[request.extra[WordpressRequest.metaUrl]];
+  if (hit == null) return MiddlewareRawResponse.defaultInstance();
+
+  return MiddlewareRawResponse(
+    statusCode: 200,
+    body: hit,
+    headers: {'X-Source': 'memory'},
+  );
+}
+```
+
+Responses produced this way have `response.isMiddlewareResponse == true`, so `onResponse` can tell them apart from network answers.
+
+## Add headers to the real call
+
+```dart
+return const MiddlewareRawResponse(
+  statusCode: -99,                              // not an answer: continue
+  body: null,
+  requestHeaders: {'If-None-Match': '"abc"'},
 );
 ```
 
-### Removing a registered middleware
-
-To unregister a middleware, you can use the `removeMiddleware` method on `WordpressClient` instance.
+## Abort a request
 
 ```dart
-client.removeMiddleware(
-    'LoggingMiddleware',
-);
+@override
+Future<WordpressRequest> onRequest(WordpressRequest request) async {
+  if (offline) throw const MiddlewareAbortedException(message: 'Offline');
+  return request;
+}
 ```
 
-> If you don’t want to create a class, use `DelegatedMiddleware` and pass callbacks in the constructor.
+The caller gets a failure with `RequestErrorType.middlewareAborted` (`MiddlewareFailure(aborted: true)`). An exception thrown from `onExecute` becomes `middlewareExecutionFailed`; if it is thrown from `onRequest` or `onResponse` the request ends as a generic `ClientFailure` (`internalGenericError`). Throw `MiddlewareAbortedException` when you mean to stop.
+
+## Built in
+
+`CacheMiddleware` (via `withCache`): [Caching](Caching).
+
+## Dio interceptors
+
+For transport-level concerns (certificate checks, raw logging) use `b.withDioInterceptor(interceptor)`. Middlewares work on typed requests and the unified response; interceptors on Dio's.

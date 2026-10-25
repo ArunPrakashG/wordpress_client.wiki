@@ -1,45 +1,56 @@
-## 🚀 Welcome to Our Wiki! 📖
+# wordpress_client
 
-🔍 **Explore wordpress_client**  
-Welcome to our guide on **wordpress_client**! Here, we'll walk you through everything you need to know about this versatile library, from setup to advanced features. Let's make you a **wordpress_client** expert!
+A strongly typed WordPress client for Dart and Flutter. It talks to the REST API, WPGraphQL and the Abilities API through one client, one auth setup and one middleware pipeline.
 
-💡 **What is wordpress_client?**  
-**wordpress_client** is your go-to toolkit 🧰 for connecting projects to the WordPress REST API. Think of it as your project's liaison with WordPress, enabling tasks like data creation, reading, updating, and deletion.
+```dart
+final client = WordpressClient.forSite(siteUrl: Uri.parse('https://example.com'));
+final posts = (await client.posts.list(ListPostRequest(perPage: 5))).dataOrThrow();
+```
 
-🌱 **How It Began**  
-The story of **wordpress_client** began with a simple need: to connect an Android app to a WordPress site seamlessly. Existing solutions fell short, prompting us to craft our own library from scratch.
+## Start here
 
-🎯 **Our Goal**  
-Our aim with **wordpress_client** is simple: to provide a reliable, efficient solution for your WordPress integration needs. We're committed to excellence and welcome your feedback and contributions.
+| Page | What it covers |
+| --- | --- |
+| [Usage](Usage) | Install, create a client, discovery, lifecycle |
+| [Bootstrap and Configuration](Bootstrap-and-Configuration) | Every `BootstrapBuilder` option, `reconfigure`, origin rules |
+| [Authorization](Authorization) | App Passwords, JWT, custom auth, credential handling |
+| [Sending Requests](Sending-Requests) | CRUD, request options, media upload, response metadata |
+| [Supported REST Methods](Supported-REST-Methods) | Endpoint and operation coverage |
 
-✨ **What You'll Find Here**  
-In this wiki, you'll find straightforward guides to help you set up and master **wordpress_client**. Let's dive in and unlock its full potential together!
+## Working with data
 
----
+| Page | What it covers |
+| --- | --- |
+| [Error Handling and Responses](Error-Handling-and-Responses) | Success/failure, typed failures, `RequestErrorType` |
+| [Fluent Queries](Fluent-Queries) | `client.posts.query.withSearch(...).execute()` |
+| [Interfaces and Extensions](Interfaces-and-Extensions) | `getById`, `findBySlug`, `listAll`, model helpers |
+| [Pagination and Finders](Pagination-and-Finders) | `listPages`, `listAll`, finders |
+| [Parallel Requests](Parallel-Requests) | Fetch many pages concurrently |
+| [Streaming and Polling](Streaming-and-Polling) | Poll a resource as a `Stream` |
+| [Pattern Directory Items](Pattern-Directory-Items) | The block pattern directory endpoint |
 
-### 🧭 Start Here
+## Behaviour
 
-- 🚀 [Usage](./Usage) — install, initialize, and best practices
-- 📩 [Sending Requests](./Sending-Requests) — list/retrieve/create/update/delete
-- 🛡 [Authorization](./Authorization) — App Passwords, Useful JWT, and custom auth
-- ⚡ [Parallel Requests](./Parallel-Requests) — batch operations with merge helpers
-- 🧠 [Caching](./Caching) — simple GET cache via middleware
-- 🔗 [Supported REST Methods](./Supported-REST-Methods) — endpoint coverage table
-- 🧰 [Using Custom Requests](./Using-Custom-Requests) — extend the client for custom endpoints
-- 🧪 [Raw Requests](./Raw-Requests) — raw responses and custom requests
-- 🧩 [GraphQL](./GraphQL) — query/mutation/raw via WPGraphQL endpoint
-- 🔄 [Middlewares](./Middlewares) — intercept and enhance requests/responses
-- 📜 [API Changelog](./API-Changelog) — notable API changes
+| Page | What it covers |
+| --- | --- |
+| [Retries](Retries) | `RetryPolicy`, backoff, `Retry-After` |
+| [Caching](Caching) | GET cache, invalidation, ETag revalidation, custom stores |
+| [Middlewares](Middlewares) | `onRequest` / `onExecute` / `onResponse` hooks |
+| [Events and Statistics](Events-and-Statistics) | Per-request events, request counters |
 
-#### Fluent Queries & Helpers
+## Other APIs
 
-- 🌊 Fluent Queries: Start chains from `client.<interface>.query` — no seed class required. Use helpers like `withPage`, `withPerPage`, `withSearch`, `withOrder`, etc., then call `execute()`.
-- 🧩 Interface Extensions: Quick shortcuts under `client.<interface>.extensions` (e.g., `getById`, `findBySlug`, `listAll`).
+| Page | What it covers |
+| --- | --- |
+| [GraphQL](GraphQL) | Queries, mutations, partial results, pagination, batching, APQ |
+| [Abilities](Abilities) | WordPress 6.9 Abilities API |
 
-#### Advanced Topics
+## Extending and testing
 
-- 🧩 [Interfaces & Extensions](./Interfaces-and-Extensions)
-- 🛡️ [Error Handling & Responses](./Error-Handling-and-Responses)
-- ⚙️ [Bootstrap & Configuration](./Bootstrap-and-Configuration)
-- 📊 [Events & Statistics](./Events-and-Statistics)
-- 📚 [Pagination & Finders](./Pagination-and-Finders)
+| Page | What it covers |
+| --- | --- |
+| [Using Custom Requests](Using-Custom-Requests) | Typed interfaces for your own endpoints |
+| [Raw Requests](Raw-Requests) | Untyped requests and responses |
+| [Integration with Storage Packages](Integration-with-Storage-Packages) | Persisting responses and cache entries |
+| [Testing](Testing) | `MockWordpressAdapter` |
+| [API Changelog](API-Changelog) | Breaking changes and migration notes |

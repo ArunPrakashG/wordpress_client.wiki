@@ -1,68 +1,95 @@
-## ⚡ Parallel Requests
+# Parallel Requests
 
-`wordpress_client` offers a built‑in way to execute requests in parallel via `ParallelWordpress`.
+`client.parallel` runs many requests of one kind concurrently and returns results ordered by `page`.
 
-What you get:
-
-- Parallel list/create/update/delete/retrieve helpers on any interface
-- Stable ordering by page index for batch operations
-- Simple utilities to merge results into a single iterable
-
-To fetch first 30 pages in parallel:
+## List pages in parallel
 
 ```dart
- final responses = await client.parallel.list(
-    interface: client.posts,
-    requestBuilder: () {
-        return List.generate(
-            30,
-            (index) => ParallelRequest(
-                page: index + 1,
-                request: ListPostRequest(
-                    perPage: 15,
-                    page: index + 1,
-                ),
-            ),
-        );
-    },
+final results = await client.parallel.list<Post, ListPostRequest>(
+  interface: client.posts,
+  requestBuilder: () => [
+    for (var p = 1; p <= 10; p++)
+      ParallelRequest(page: p, request: ListPostRequest(page: p, perPage: 50)),
+  ],
+);
+// Iterable<ParallelIterableResult<Post>>, each has .page and .results
+
+final posts = results.merge();     // Iterable<Post>, in page order
+```
+
+Merge straight from the future:
+
+```dart
+final posts = await client.parallel
+    .list<Post, ListPostRequest>(interface: client.posts, requestBuilder: build)
+    .merge();
+```
+
+To get the page count first, request page 1 and read `totalPagesCount`, then fan out:
+
+```dart
+final first = (await client.posts.list(ListPostRequest(perPage: 100))).asSuccess();
+final pages = first.totalPagesCount;
+```
+
+For sequential, lazy or capped paging use [`listPages` / `listAll`](Pagination-and-Finders).
+
+## Other operations
+
+| Call | Result |
+| --- | --- |
+| `client.parallel.list<T, R>(...)` | `Iterable<ParallelIterableResult<T>>` |
+| `client.parallel.retrieve<T, R>(...)` | `Iterable<ParallelResult<T>>` |
+| `client.parallel.create<T, R>(...)` | `Iterable<ParallelResult<T>>` |
+| `client.parallel.update<T, R>(...)` | `Iterable<ParallelResult<T>>` |
+| `client.parallel.delete<R>(...)` | `Iterable<ParallelResult<bool>>` |
+
+```dart
+final posts = await client.parallel.retrieve<Post, RetrievePostRequest>(
+  interface: client.posts,
+  requestBuilder: () => [
+    for (final id in [1, 2, 3])
+      ParallelRequest(page: id, request: RetrievePostRequest(id: id)),
+  ],
+);
+
+for (final r in posts) {
+  print('${r.page}: ${r.result.title?.rendered}');
+}
+```
+
+`page` is just the key that orders results; use any unique int.
+
+## Failures
+
+- `list`: a page that fails is returned as an empty result, so one bad page does not lose the rest. Pass `failOnError: true` to throw a `ParallelProcessingException` on the first failed page instead.
+- `retrieve`, `create`, `update`, `delete`: a failed response throws `ParallelProcessingException`.
+
+Customize both with the optional parameters:
+
+| Parameter | Purpose |
+| --- | --- |
+| `transformer` | Turn each `WordpressResponse` into a result yourself, for example to keep failures |
+| `onException` | Called with the error when a request or the transformer throws; return a fallback result |
+| `initial` | Items placed first in the result, at `page: 0` |
+| `failOnError` | `list` only, see above |
+
+```dart
+final results = await client.parallel.list<Post, ListPostRequest>(
+  interface: client.posts,
+  requestBuilder: build,
+  onException: (e) => const ParallelIterableResult(page: -1, results: <Post>[]),
 );
 ```
 
-The response type is `Iterable<ParallelIterableResult<Post>>`, where each item contains the `page` and the `results` for that page.
-
-### 🧩 Merge results
-
-Need a single ordered sequence? Use the merge helper:
+## As a stream
 
 ```dart
-final merged = await client.parallel
-    .list<Post, ListPostRequest>(
-        interface: client.posts,
-        requestBuilder: () => /* as above */,
-    )
-    .merge(); // Iterable<Post>
+await for (final r in results.streamed()) {   // from parallel_result_exts.dart
+  print(r.page);
+}
 ```
 
-### 🛠 Other parallel helpers
+## Mind the server
 
-- Create: `client.parallel.create<T, R>`
-- Update: `client.parallel.update<T, R>`
-- Delete: `client.parallel.delete<R>` (returns `ParallelResult<bool>`)
-- Retrieve: `client.parallel.retrieve<T, R>`
-
-All helpers accept optional transformers and exception handlers for fine‑grained control.
-
-### 📈 Performance
-
-This depends on your site and network. Parallel often halves end‑to‑end time versus sequential fetching for large page ranges.
-
-```
-Starting Parallel...
-Parallel Time Taken: 3667 ms
-Starting Sequential...
-Sequential Time Taken: 7437 ms
-
-Difference: 3770 ms (50.69%)
-```
-
-> Tip: Converting to a single stream is also supported via `parallel_wordpress/extensions/parallel_result_exts.dart`.
+Parallel requests multiply load. Keep batches modest, combine with [Retries](Retries) for `429` answers, and with [Caching](Caching) for repeated reads.

@@ -1,37 +1,71 @@
-| Endpoint                 | 📝 (Create) | 📖 (Read) | 🔄 (Update) | 🗑️ (Delete) |
-| ------------------------ | :---------: | :-------: | :---------: | :---------: |
-| Posts                    |     ✅      |    ✅     |     ✅      |     ✅      |
-| Comments                 |     ✅      |    ✅     |     ✅      |     ✅      |
-| Categories               |     ✅      |    ✅     |     ✅      |     ✅      |
-| Tags                     |     ✅      |    ✅     |     ✅      |     ✅      |
-| Users                    |     ✅      |    ✅     |     ✅      |     ✅      |
-| Me                       |     ✅      |    ✅     |     ✅      |     ✅      |
-| Media                    |     ✅      |    ✅     |     ✅      |     ✅      |
-| Pages                    |     ✅      |    ✅     |     ✅      |     ✅      |
-| Application Passwords    |     ✅      |    ✅     |     ✅      |     ✅      |
-| Search                   |      -      |    ✅     |      -      |      -      |
-| Post Revisions           |      -      |    ✅     |      -      |      -      |
-| Page Revisions           |      -      |    ✅     |      -      |      -      |
-| Taxonomies               |      -      |    ✅     |      -      |      -      |
-| Post Types               |      -      |    ✅     |      -      |      -      |
-| Post Statuses            |      -      |    ✅     |      -      |      -      |
-| Settings                 |      -      |    ✅     |     ✅      |      -      |
-| Themes                   |      -      |    ✅     |      -      |      -      |
-| Blocks                   |     ✅      |    ✅     |     ✅      |     ✅      |
-| Block Types              |      -      |    ✅     |      -      |      -      |
-| Block Renderer (custom)  |      -      |    ✅     |      -      |      -      |
-| Block Directory (search) |      -      |    ✅     |      -      |      -      |
-| Pattern Directory Items  |      -      |    ✅     |      -      |      -      |
-| Templates                |     ✅      |    ✅     |     ✅      |     ✅      |
-| Template Parts           |     ✅      |    ✅     |     ✅      |     ✅      |
-| Template Revisions       |      -      |    ✅     |      -      |     ✅      |
-| Template Part Revisions  |      -      |    ✅     |      -      |     ✅      |
-| Navigations              |     ✅      |    ✅     |     ✅      |     ✅      |
-| Navigation Revisions     |      -      |    ✅     |      -      |     ✅      |
-| Navigation Autosaves     |     ✅      |    ✅     |      -      |      -      |
-| Menus (Classic)          |     ✅      |    ✅     |     ✅      |     ✅      |
-| Menu Items (Classic)     |     ✅      |    ✅     |     ✅      |     ✅      |
-| Menu Locations (Classic) |      -      |    ✅     |      -      |      -      |
-| Widgets                  |     ✅      |    ✅     |     ✅      |     ✅      |
-| Sidebars                 |      -      |    ✅     |     ✅      |      -      |
-| Widget Types             |      -      |    ✅     |      -      |      -      |
+# Supported REST Methods
+
+Operations per interface. `create`, `list`, `retrieve`, `update`, `delete` are methods on the interface (see [Sending Requests](Sending-Requests)). "R" means the operation is `request(...)` from `CustomOperation` (the endpoint returns a keyed object the library flattens into a list).
+
+## Content
+
+| Interface | Create | List | Retrieve | Update | Delete |
+| --- | :-: | :-: | :-: | :-: | :-: |
+| `posts` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `pages` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `media` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `comments` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `categories` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `tags` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `users` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `me` | - | - | ✅ | ✅ | ✅ |
+| `applicationPasswords` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `search` | - | ✅ | - | - | - |
+| `postRevisions` | - | ✅ | ✅ | - | - |
+| `pageRevisions` | - | ✅ | ✅ | - | - |
+
+## Site
+
+| Interface | Create | List | Retrieve | Update | Delete |
+| --- | :-: | :-: | :-: | :-: | :-: |
+| `settings` | - | - | ✅ | ✅ | - |
+| `themes` | - | ✅ | ✅ | - | - |
+| `types` (post types) | - | R | ✅ | - | - |
+| `statuses` (post statuses) | - | R | ✅ | - | - |
+| `taxonomies` | - | R | ✅ | - | - |
+| `globalStyles` | - | - | ✅ | ✅ | - |
+
+## Blocks and templates
+
+| Interface | Create | List | Retrieve | Update | Delete |
+| --- | :-: | :-: | :-: | :-: | :-: |
+| `blocks` (reusable) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `blockTypes` | - | ✅ | ✅ | - | - |
+| `blockRenderer` | - | - | R (render) | - | - |
+| `blockDirectory` (search) | - | ✅ | - | - | - |
+| `patternDirectory` | - | ✅ | - | - | - |
+| `templates` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `templateParts` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `templateRevisions` | - | ✅ | ✅ | - | ✅ |
+| `templatePartRevisions` | - | ✅ | ✅ | - | ✅ |
+| `navigations` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `navigationRevisions` | - | ✅ | ✅ | - | ✅ |
+| `navigationAutosaves` | ✅ | ✅ | ✅ | - | - |
+
+## Menus and widgets
+
+| Interface | Create | List | Retrieve | Update | Delete |
+| --- | :-: | :-: | :-: | :-: | :-: |
+| `menus` (classic) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `menuItems` (classic) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `menuLocations` (classic) | - | ✅ | ✅ | - | - |
+| `widgets` | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `sidebars` | - | ✅ | ✅ | ✅ | - |
+| `widgetTypes` | - | ✅ | ✅ | - | - |
+
+## Beyond `wp/v2`
+
+| Interface | What |
+| --- | --- |
+| `graphql` | WPGraphQL: `query`, `mutate`, `execute`, `paginate`, `queryAll`, `batch`, `raw`. See [GraphQL](GraphQL) |
+| `abilities` | WordPress 6.9 Abilities API: `list`, `listAll`, `retrieve`, `categories`, `category`, `run`, `runAbility`. See [Abilities](Abilities) |
+| any route | [Custom Requests](Using-Custom-Requests) and [Raw Requests](Raw-Requests) |
+
+## Extras on every `list`
+
+`listPages` and `listAll` ([Pagination and Finders](Pagination-and-Finders)), `listRaw` ([Raw Requests](Raw-Requests)). Every `retrieve` also has `retrieveStream` ([Streaming and Polling](Streaming-and-Polling)).

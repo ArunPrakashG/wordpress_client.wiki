@@ -1,52 +1,56 @@
-## 🧩 Interfaces & Extensions
+# Interfaces and Extensions
 
-`wordpress_client` keeps the core API focused by exposing typed request classes and optional convenience extensions.
+## Interfaces
 
-### Core pattern
+Each resource is an interface (`PostsInterface`, `MediaInterface`, ...) that mixes in the operations it supports.
 
-- Each resource is represented by an interface (e.g., `PostsInterface`)
-- Requests are explicit: `ListPostRequest`, `RetrievePostRequest`, `CreatePostRequest`, etc.
-- Interfaces mix in operations: `ListOperation<T, R>`, `RetrieveOperation<T, R>`, `CreateOperation<T, R>`, `UpdateOperation<T, R>`, `DeleteOperation<R>`
-
-### Using interfaces directly
-
-```dart
-final res = await client.posts.list(ListPostRequest(perPage: 20));
-final posts = res.asSuccess().data;
-```
-
-### Convenience extensions
-
-To keep call sites concise, many interfaces provide an `extensions` helper with common shortcuts.
+| Mixin | Adds |
+| --- | --- |
+| `ListOperation<T, R>` | `list`, `listPages`, `listAll`, `listRaw` |
+| `RetrieveOperation<T, R>` | `retrieve`, `retrieveRaw`, `retrieveStream` |
+| `CreateOperation<T, R>` | `create`, `createRaw` |
+| `UpdateOperation<T, R>` | `update`, `updateRaw` |
+| `DeleteOperation<R>` | `delete`, `deleteRaw` |
+| `CustomOperation<T, R>` | `request`, `raw`, `requestStream` (for [your own endpoints](Using-Custom-Requests)) |
 
 ```dart
-final post = await client.posts.extensions.getById(123);
-final slug = await client.posts.extensions.findBySlug('hello-world');
-final all  = await client.posts.extensions.listAll(perPage: 50);
+final r = await client.posts.list(ListPostRequest(perPage: 20));
 ```
 
-Extensions exist for: Posts, Pages, Media, Users, Categories, Tags, Comments, Blocks, Block Types, Templates, Template Parts, Template/Part Revisions, Navigations, Navigation Revisions/Autosaves, Menus, Menu Items, Menu Locations, Widgets, Sidebars, Widget Types, Post Types, Taxonomies, Post Statuses, Themes, Global Styles, Post/Page Revisions, and Settings.
-
-> Pro tip: Extensions are just thin wrappers around the typed requests—mix them with explicit requests as needed.
-
-### 🌊 Fluent Queries on Interfaces
-
-Every major interface surfaces a `query` property that returns a fluent builder. It auto‑seeds the correct list request type and exposes common helpers:
+The built-in interfaces are getters (`client.posts`, `client.media`, ...). Custom ones are fetched by type and key (see [Using Custom Requests](Using-Custom-Requests)):
 
 ```dart
-final res = await client.posts.query
-	.withPage(1)
-	.withPerPage(10)
-	.withSearch('welcome')
-	.execute();
+final events = client.get<EventsInterface>('events');
 ```
 
-Advanced users can mutate the underlying seed via:
+## Extensions
+
+`client.<interface>.extensions` holds shortcuts for common lookups.
 
 ```dart
-final res2 = await client.posts.query
-	.configureSeed((seed) { seed.context = RequestContext.view; })
-	.execute();
+final post = await client.posts.extensions.getById(42);                 // WordpressResponse<Post>
+final about = await client.pages.extensions.findBySlug('about');        // Page?
+final tags = await client.tags.extensions.listAll(perPage: 100);        // List<Tag>
+final settings = await client.settings.extensions.get();
 ```
 
-See also: [Usage › Fluent Queries](./Usage#-fluent-queries-no-seed-needed)
+| Helper | Available on |
+| --- | --- |
+| `getById(id, {context})` | posts, pages, media, comments, categories, tags, users, blocks, templates and template parts (+ revisions), navigations (+ revisions, autosaves), menus, menu items, menu locations, widgets, sidebars, widget types, post types, taxonomies, post statuses, themes, global styles, post/page revisions, settings |
+| `findBySlug(slug, {context})` | posts, pages, categories, tags, users. Returns the first match or `null` |
+| `listAll({perPage, context})` | posts, pages, media, categories, tags, users. Returns `List<T>` |
+
+`findBySlug` and `extensions.listAll` throw on a failed request. For error-aware, capped or lazy pagination use `client.<interface>.listAll(...)` / `listPages(...)` instead: [Pagination and Finders](Pagination-and-Finders).
+
+## Model helpers
+
+```dart
+final post = (await client.posts.retrieve(RetrievePostRequest(id: 42))).dataOrThrow();
+
+final cover = await post.getMedia(client);     // Media? (featured image)
+final author = await post.getAuthor(client);   // User?
+```
+
+## Fluent builders
+
+`client.posts.query...execute()`: [Fluent Queries](Fluent-Queries).

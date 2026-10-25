@@ -1,55 +1,71 @@
 # Fluent Queries
 
-A lightweight fluent layer sits atop the existing request classes to help you compose requests without manually instantiating them. This does not change the public interface types; it exposes convenient builders via `client.<interface>.query`.
-
-## Key ideas
-
-- Each interface (e.g., `client.posts`) exposes a `query` getter that auto-seeds the appropriate list request (e.g., `ListPostRequest`).
-- You can chain helpers like `withPage`, `withPerPage`, `withSearch`, `withOrder`, `withOrderBy`, etc.
-- For params not covered by helpers, mutate the underlying seed via `configureSeed((seed) { ... })` or access `builder.seedRequest` directly.
-- This layer is non-breaking; the base CRUD mixins remain unchanged.
-
-## Examples
-
-### Basic list
+`client.<interface>.query` returns a list builder that seeds the right request class for you.
 
 ```dart
 final res = await client.posts.query
-  .withPage(1)
-  .withPerPage(20)
-  .withSearch('welcome')
-  .withOrder(Order.desc)
-  .execute();
+    .withSearch('flutter')
+    .withCategories([3, 7])
+    .withAfter(DateTime(2025))
+    .withOrder(Order.desc)
+    .withOrderBy('date')
+    .withPage(1)
+    .withPerPage(20)
+    .execute();           // Future<WordpressResponse<List<Post>>>
 ```
 
-### Advanced: seed mutation
+Available on: `posts`, `pages`, `media`, `comments`, `categories`, `tags`, `users`, `search`, `blocks`, `blockTypes`, `blockDirectory`, `patternDirectory`, `menus`, `menuItems`, `menuLocations`, `widgets`, `sidebars`, `widgetTypes`, `types`, `statuses`, `themes`, `taxonomies`, `templates`, `templateParts`, `postRevisions`, `pageRevisions`, `navigations`, `navigationRevisions`, `navigationAutosaves`.
+
+## Filters
+
+| Helper | Query parameter |
+| --- | --- |
+| `withPage(n)`, `withPerPage(n)`, `withOffset(n)` | `page`, `per_page`, `offset` |
+| `withSearch(s)`, `withSearchColumns(list)` | `search`, `search_columns` |
+| `withOrder(Order)`, `withOrderBy(String)` | `order`, `orderby` |
+| `withContext(RequestContext)` | `context` (`view`, `embed`, `edit`) |
+| `withInclude(ids)`, `withExclude(ids)` | `include`, `exclude` |
+| `withAuthor(ids)`, `withAuthorExclude(ids)` | `author`, `author_exclude` |
+| `withCategories(ids)`, `withCategoriesExclude(ids)` | `categories`, `categories_exclude` |
+| `withTags(ids)`, `withTagsExclude(ids)` | `tags`, `tags_exclude` |
+| `withTaxRelation(s)` | `tax_relation` |
+| `withAfter(d)`, `withBefore(d)` | `after`, `before` |
+| `withModifiedAfter(d)`, `withModifiedBefore(d)` | `modified_after`, `modified_before` |
+| `withSlug(list)`, `withStatus(list)`, `withSticky(bool)`, `withPassword(s)` | `slug`, `status`, `sticky`, `password` |
+
+## Anything else
 
 ```dart
-final res2 = await client.posts.query
-  .configureSeed((seed) {
-    seed.context = RequestContext.view;
-  })
-  .execute();
+client.posts.query
+    .query('my_param', 'x')                       // any query parameter
+    .queries({'a': 1, 'b': 2})
+    .header('X-Trace', 'abc')
+    .headers({'X-A': '1'})
+    .extra('meta_key', 'v')                       // merged into the body or query
+    .timeouts(send: const Duration(seconds: 5), receive: const Duration(seconds: 10))
+    .cancelToken(token)
+    .authorization(auth)
+    .requireAuth(true)
+    .onEvents(events)
+    .validator((response) => true);
 ```
 
-### Access the seed directly
+## Reach into the seed request
+
+The seed is the typed request (`ListPostRequest` for `posts`) and its fields are mutable, so anything a helper does not cover can be set there.
 
 ```dart
+final res = await client.posts.query
+    .configureSeed((seed) => seed.status = [ContentStatus.draft])
+    .execute();
+
 final builder = client.posts.query;
-builder.seedRequest.context = RequestContext.view;
-final res3 = await builder.execute();
+builder.seedRequest.context = RequestContext.edit;
+await builder.execute();
 ```
 
-### Common helpers
+Revision and navigation builders are seeded with placeholder parent ids. Set the real id through `configureSeed` before `execute()`.
 
-- `withPage(int)` / `withPerPage(int)`
-- `withSearch(String)`
-- `withOrder(Order)` / `withOrderBy(String)`
-- `withContext(RequestContext)`
-- `withInclude(List<int>)` / `withExclude(List<int>)`
-- `withCategories(List<int>)` / `withTags(List<int>)`
-- `withAfter(DateTime)` / `withBefore(DateTime)`
-- `withAuthor(List<int>)` / `withAuthorExclude(List<int>)`
-- `withOffset(int)` / `withSlug(List<String>)` / `withStatus(List<ContentStatus>)`
+## Related
 
-> Note: Some auto-seeded builders (e.g., revisions/navigation) default to placeholder IDs. Set them via `configureSeed` (or `seedRequest`) before `execute()`.
+Typed requests give the same result: [Sending Requests](Sending-Requests). To fetch all pages of a query, build the typed request and use [`listAll`](Pagination-and-Finders).

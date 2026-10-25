@@ -1,56 +1,43 @@
-Dive into **wordpress_client** to streamline CRUD operations effortlessly! Here's a quick guide in five simple steps:
+# Using Custom Requests
 
-## 📁 1. Create the Request Class
+Add your own endpoint (a plugin's REST route, a custom post type) and get the same typed API, auth, middlewares, retries and cache as the built-in interfaces.
 
-Request classes handle data sent to the server. Extend `IRequest` and use the `build()` method to set the request URL and HTTP method.
+## 1. Request
 
-🔍 **Example**:
+Extend `IRequest` and describe the call in `build`.
+
 ```dart
-import 'dart:async';
-import 'package:wordpress_client/wordpress_client.dart';
-
-final class MyRequest extends IRequest {
-  MyRequest({
-    this.context,
+final class ListEventsRequest extends IRequest {
+  const ListEventsRequest({
     this.page = 1,
     this.perPage = 10,
+    super.requireAuth = false,         // IRequest defaults to true
     super.cancelToken,
     super.authorization,
     super.events,
-    super.receiveTimeout,
-    super.requireAuth = false,
     super.sendTimeout,
+    super.receiveTimeout,
     super.validator,
     super.extra,
     super.headers,
     super.queryParameters,
   });
 
-  RequestContext? context;
-  int page = 1;
-  int perPage = 10;
-  String? search;
+  final int page;
+  final int perPage;
 
   @override
   FutureOr<WordpressRequest> build(Uri baseUrl) {
-    final queryParameters = <String, String>{}
-      ..addIfNotNull('context', context?.name)
-      ..addIfNotNull('page', page)
-      ..addIfNotNull('per_page', perPage)
-      ..addAllIfNotNull(this.queryParameters)
-      ..addAllIfNotNull(extra);
-
     return WordpressRequest(
-      url: RequestUrl.absoluteMerge(
-        Uri(path: 'wp-json/custom_path/my_path/my_endpoint'),
-        baseUrl,
-      ),
-      queryParameters: queryParameters,
+      // Joined to the client's base URL: https://example.com/wp-json/wp/v2/events
+      url: RequestUrl.relative('events'),
       method: HttpMethod.get,
-      cancelToken: cancelToken,
-      events: events,
+      queryParameters: {'page': page, 'per_page': perPage, ...?queryParameters},
+      headers: headers,
       requireAuth: requireAuth,
       authorization: authorization,
+      cancelToken: cancelToken,
+      events: events,
       validator: validator,
       sendTimeout: sendTimeout,
       receiveTimeout: receiveTimeout,
@@ -59,63 +46,87 @@ final class MyRequest extends IRequest {
 }
 ```
 
-## 🌉 2. Design the Interface
+A route in another namespace (`/wp-json/my-plugin/v1/events`) needs an absolute URL on the same origin:
 
-Interfaces in `WordpressClient` link callers to internal operations. Inherit from `IRequestInterface` and use mixins for instant request capabilities.
-
-🔍 **Example**:
 ```dart
-import 'package:wordpress_client/wordpress_client.dart';
-import 'my_request.dart';
-import 'my_response.dart';
-
-final class MyInterface extends IRequestInterface
-    with ListOperation<MyResponse, MyRequest> {}
+url: RequestUrl.absolute(baseUrl.replace(pathSegments: [
+  ...baseUrl.pathSegments.takeWhile((s) => s != 'wp-json'),
+  'wp-json', 'my-plugin', 'v1', 'events',
+])),
 ```
 
-## 📚 3. Register the Interface
+URLs on another origin are refused (`originMismatch`).
 
-Unveil your crafted interface to **wordpress_client**. Here's how:
+Helpers: `RequestUrl.relative('a/b')`, `RequestUrl.relativeParts(['a', 1])`, `RequestUrl.absolute(uri)`.
 
-🔍 **Code**:
+## 2. Model
+
+Anything with a decoder. Using `ISelfRespresentive` is optional.
+
 ```dart
-client.register<MyInterface, MyResponse>(
-    interface: MyInterface(),
-    decoder: MyResponse.fromJson,
-    encoder: (instance) => (instance as MyResponse).toJson(),
-    key: 'my_interface', 
-    overriteIfTypeExists: true,
-);
-```
+class Event {
+  Event({required this.id, required this.title});
+  factory Event.fromJson(Map<String, dynamic> json) =>
+      Event(id: json['id'] as int, title: json['title'] as String);
 
-🚨 **Note**: Some keys like `me`, `posts`, and others belong exclusively to **wordpress_client**. Be cautious when using them.
+  final int id;
+  final String title;
 
-## 🚀 4. Send Requests
-
-Once your interface is set, it's time to send requests effortlessly!
-
-🔍 **Example**:
-```dart
-final myInterface = client.get<MyInterface>('my_interface');
-
-final response = await myInterface.list(
-    MyRequest(
-      context: RequestContext.view,
-    ),
-);
-
-switch (response) {
-    case WordpressSuccessResponse():
-      final data = response.data;
-      break;
-    case WordpressFailureResponse():
-      final error = response.error;
-      break;
+  Map<String, dynamic> toJson() => {'id': id, 'title': title};
 }
 ```
 
-That's it! For more examples, check out the links below:
+## 3. Interface
 
-- 📜 [Post Interface](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/interface/posts.dart)
-- 📜 [List Post](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/requests/list/list_post.dart)
-- 📜 [Post Response](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/responses/post_response.dart)
+Mix in the operations you need. List/retrieve/create/update/delete use the decoder you register in step 4.
+
+```dart
+final class EventsInterface extends IRequestInterface
+    with ListOperation<Event, ListEventsRequest> {}
+```
+
+For a one-off call that returns any shape, use `CustomOperation` and decode yourself:
+
+```dart
+final class StatsInterface extends IRequestInterface
+    with CustomOperation<Map<String, dynamic>, StatsRequest> {
+  @override
+  Map<String, dynamic> decode(dynamic json) => json as Map<String, dynamic>;
+}
+// stats.request(StatsRequest()), stats.raw(...), stats.requestStream(...)
+```
+
+## 4. Register
+
+```dart
+client.register<EventsInterface, Event>(
+  interface: EventsInterface(),
+  key: 'events',
+  decoder: (json) => Event.fromJson(json as Map<String, dynamic>),
+  encoder: (instance) => (instance as Event).toJson(),
+);
+```
+
+Registering the same key twice throws `InterfaceExistException`. Pass `overriteIfTypeExists: true` to replace a previously registered decoder for the same model type. Do not reuse the built-in names (`posts`, `me`, ...).
+
+## 5. Use
+
+```dart
+final events = client.get<EventsInterface>('events');
+
+final r = await events.list(const ListEventsRequest(perPage: 20));
+final all = await events.listAll(const ListEventsRequest());           // auto-pagination works too
+
+switch (r) {
+  case WordpressSuccessResponse(:final data): print(data.first.title);
+  case WordpressFailureResponse(:final failure): print(failure);
+}
+```
+
+## Nothing typed needed?
+
+Send a single request without an interface: [Raw Requests](Raw-Requests).
+
+## Reading the real thing
+
+Built-in examples: [`PostsInterface`](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/interface/posts.dart), [`ListPostRequest`](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/requests/list/list_post.dart), [`Post`](https://github.com/ArunPrakashG/wordpress_client/blob/master/lib/src/responses/post_response.dart).

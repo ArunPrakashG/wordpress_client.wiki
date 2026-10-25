@@ -1,126 +1,100 @@
-## 🎖 **WordPress Authorization Guide**
+# Authorization
 
-Working with WordPress often requires proper authorization, especially for tasks like creating, updating, and deleting content. Sometimes, to get more detailed information from the API, you need to set the context of list requests to 'edit', which also needs authorization, with the default being the 'view' context.
+Reads of public content need no credentials. Writes, `context: edit`, `me`, Application Passwords and the Abilities API do.
 
-The **wordpress_client** makes authorization simple yet powerful. It also lets developers create their custom authorization methods by extending the base class.
-
-### 🎨 **Built-in Authorization Methods**
-
-Use the one‑liner helpers for a clean setup:
+## Built-in methods
 
 ```dart
-final client = WordpressClient.forSite(
-  siteUrl: Uri.parse('https://example.com'),
-  bootstrapper: (b) => b
-    .withDefaultAuthorization(
-      // Recommended: App Passwords (WordPress 5.6+)
-      WordpressAuth.appPassword(user: 'user', appPassword: 'xxxx-xxxx'),
-      // Or Useful JWT (plugin required)
-      // WordpressAuth.usefulJwt(user: 'user', password: 'pass', device: 'my-device')
-      // Or Basic JWT (legacy plugin)
-      // WordpressAuth.basicJwt(user: 'user', password: 'pass')
-    )
-    .build(),
-);
+b.withDefaultAuthorization(
+  // WordPress 5.6+, no plugin. Recommended.
+  WordpressAuth.appPassword(user: 'admin', appPassword: 'xxxx xxxx xxxx'),
+)
+
+// JWT, needs a plugin on the site
+WordpressAuth.usefulJwt(user: 'admin', password: 'pass', device: 'my-device')  // usefulteam/jwt-auth
+WordpressAuth.basicJwt(user: 'admin', password: 'pass')                        // jwt-authentication-for-wp-rest-api
 ```
 
-References:
+| Method | Scheme | Notes |
+| --- | --- | --- |
+| `appPassword` | `Basic` | No login call. Create the password under Users > Profile, or with `client.applicationPasswords` |
+| `usefulJwt` | `Bearer` | Logs in lazily |
+| `basicJwt` | `Bearer` | Logs in lazily |
 
-- App Passwords: 📖 https://make.wordpress.org/core/2020/11/05/application-passwords-integration-guide/
-- Useful JWT: 🌟 https://github.com/usefulteam/jwt-auth
-- Basic JWT: 🛠 https://wordpress.org/plugins/jwt-authentication-for-wp-rest-api/
+On a `401` for a request with `requireAuth: true`, the client calls `validate()`, then `authorize()` if that returns false, and retries once with the fresh header. This applies to every `IAuthorization`.
 
-### 🎨 **Craft Your Custom Authorization**
+Plugins: [Application Passwords guide](https://make.wordpress.org/core/2020/11/05/application-passwords-integration-guide/), [usefulteam/jwt-auth](https://github.com/usefulteam/jwt-auth), [JWT Authentication for WP REST API](https://wordpress.org/plugins/jwt-authentication-for-wp-rest-api/).
 
-Want to create your own authorization style? It's simple!
-
-1. Create your `CustomAuth` class by extending the `IAuthorization` interface and adding the necessary functions and properties.
+Also available: `withDefaultAuthorizationBuilder`.
 
 ```dart
-import 'package:wordpress_client/wordpress_client.dart';
+b.withDefaultAuthorizationBuilder((a) => a
+    .withUserName('admin')
+    .withPassword('pass')
+    .withType(AuthorizationType.useful_jwt)   // or basic_jwt, basic
+    .build())
+```
 
-class CustomAuth extends IAuthorization {
-  CustomAuth({
-    required this.userName,
-    required this.password,
-    super.events,
-  });
+## Per request
 
-  final String userName;
-  final String password;
+A request-level `authorization` wins over the default. Useful for one-off credentials or multiple users.
 
-  @override
-  bool get isValidAuth => throw UnimplementedError();
+```dart
+await client.media.list(ListMediaRequest(authorization: otherUserAuth));
+```
 
-  @override
-  String get scheme => throw UnimplementedError();
+Require auth explicitly with `requireAuth: true` on any request. Without credentials it fails with `AuthFailure(reason: noAuthorization)` instead of hitting the server.
 
-  @override
-  Future<bool> authorize() {
-    throw UnimplementedError();
-  }
+## Credentials stay on the origin
 
-  @override
-  Future<String?> generateAuthUrl() {
-    throw UnimplementedError();
-  }
+- The client only sends requests to its own origin.
+- `reconfigure(baseUri: <other origin>)` drops the default authorization. Provide new credentials in the same call.
+- `client.clearDefaultAuthorization()` or `b.withoutDefaultAuthorization()` removes them explicitly.
+- Cache keys contain only a SHA-256 digest of the `Authorization` header.
 
-  @override
-  Future<bool> isAuthenticated() {
-    throw UnimplementedError();
-  }
+See [Bootstrap and Configuration](Bootstrap-and-Configuration#the-client-is-bound-to-one-origin).
 
-  @override
-  Future<bool> validate() {
-    throw UnimplementedError();
-  }
+## Custom authorization
+
+Extend `IAuthorization`. `userName` and `password` go to `super`. This is the built-in App Password implementation:
+
+```dart
+final class ApiKeyAuth extends IAuthorization {
+  ApiKeyAuth({required String key})
+      : super(userName: 'api', password: key, headerKey: 'X-Api-Key');
 
   @override
-  void clientFactoryProvider(Dio client) {
-    throw UnimplementedError();
-  }
+  String get scheme => 'ApiKey';
+
+  @override
+  bool get isValidAuth => password.isNotEmpty;
+
+  /// The full value placed in [headerKey] (Basic auth returns 'Basic <base64>').
+  @override
+  Future<String?> generateAuthUrl() async => password;
+
+  @override
+  Future<bool> authorize() async => true;       // log in here if your scheme needs it
+
+  @override
+  Future<bool> validate() async => true;
+
+  @override
+  Future<bool> isAuthenticated() async => true;
+
+  @override
+  void clientFactoryProvider(Dio client) {}     // keep the Dio if you need to call the site
 }
 ```
 
-2. Use this custom authorization for regular requests by passing the `CustomAuth` object with the request.
+Use it like any built-in:
 
 ```dart
-final auth = CustomAuth(
-  userName: 'username',
-  password: 'password',
-);
-
-final response = await client.media.list(
-  ListMediaRequest(
-    authorization: auth,
-  ),
-);
+b.withDefaultAuthorization(ApiKeyAuth(key: '...'))
 ```
 
-3. For all requests from a single `WordpressClient` instance, set it as the default during client setup (as shown above).
+Look at [`lib/src/authorization/methods`](https://github.com/ArunPrakashG/wordpress_client/tree/master/lib/src/authorization/methods) for complete JWT examples (login, refresh, re-auth).
 
-```dart
-final client = WordpressClient(
-  baseUrl: baseUrl,
-  bootstrapper: (bootstrapper) => bootstrapper
-      .withDefaultAuthorization(auth)
-      .build(),
-);
-```
+## GraphQL and the Abilities API
 
-📌 **Notes:**
-
-- Useful JWT requires plugin setup (JWT_SECRET, headers). The client will capture refresh cookies and auto‑retry once on 401 by attempting re‑auth.
-- `IAuthorization.clientFactoryProvider(Dio)` exposes the configured HTTP client; store it if your auth needs custom calls.
-- You can still pass an `authorization` per‑request to override the default.
-
-### 🔐 GraphQL and Authorization
-
-GraphQL operations (`client.graphql.query/mutate/raw`) flow through the exact same auth pipeline as REST requests.
-
-```dart
-await client.graphql.query(
-  document: '{ viewer { id name } }',
-  requireAuth: true, // enforce auth similar to REST requests
-);
-```
+Both use the same authorization. `graphql.query(requireAuth: true)` and every `abilities` call send the default credentials. See [GraphQL](GraphQL) and [Abilities](Abilities).

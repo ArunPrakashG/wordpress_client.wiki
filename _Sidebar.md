@@ -1,19 +1,36 @@
-## 📘 **wordpress_client Wiki**
+**[wordpress_client](Home)**
 
-- [🚀 Welcome to our Wiki!](https://github.com/ArunPrakashG/wordpress_client/wiki)
-- [📚 Usage](https://github.com/ArunPrakashG/wordpress_client/wiki/Usage)
-  - [Sending Requests](https://github.com/ArunPrakashG/wordpress_client/wiki/Sending-Requests)
-  - [Raw Requests](https://github.com/ArunPrakashG/wordpress_client/wiki/Raw-Requests)
-  - [GraphQL](https://github.com/ArunPrakashG/wordpress_client/wiki/GraphQL)
-- [🚀 Using Custom Requests](https://github.com/ArunPrakashG/wordpress_client/wiki/Using-Custom-Requests)
-- [🛡 Authorization](https://github.com/ArunPrakashG/wordpress_client/wiki/Authorization)
-- [🔗 Supported REST Methods](https://github.com/ArunPrakashG/wordpress_client/wiki/Supported-REST-Methods)
-- [📜 API Changelog](https://github.com/ArunPrakashG/wordpress_client/wiki/API-Changelog)
-- [🔄 Middlewares](https://github.com/ArunPrakashG/wordpress_client/wiki/Middlewares)
-- [💫 Parallel Requests](https://github.com/ArunPrakashG/wordpress_client/wiki/Parallel-Requests)
-- ## [🧠 Caching](https://github.com/ArunPrakashG/wordpress_client/wiki/Caching)
-- [🧩 Interfaces & Extensions](https://github.com/ArunPrakashG/wordpress_client/wiki/Interfaces-and-Extensions)
-- [🛡️ Error Handling & Responses](https://github.com/ArunPrakashG/wordpress_client/wiki/Error-Handling-and-Responses)
-- [⚙️ Bootstrap & Configuration](https://github.com/ArunPrakashG/wordpress_client/wiki/Bootstrap-and-Configuration)
-- [📊 Events & Statistics](https://github.com/ArunPrakashG/wordpress_client/wiki/Events-and-Statistics)
-- [📚 Pagination & Finders](https://github.com/ArunPrakashG/wordpress_client/wiki/Pagination-and-Finders)
+**Getting started**
+- [Usage](Usage)
+- [Bootstrap and Configuration](Bootstrap-and-Configuration)
+- [Authorization](Authorization)
+- [Supported REST Methods](Supported-REST-Methods)
+
+**Requests and data**
+- [Sending Requests](Sending-Requests)
+- [Error Handling and Responses](Error-Handling-and-Responses)
+- [Fluent Queries](Fluent-Queries)
+- [Interfaces and Extensions](Interfaces-and-Extensions)
+- [Pagination and Finders](Pagination-and-Finders)
+- [Parallel Requests](Parallel-Requests)
+- [Streaming and Polling](Streaming-and-Polling)
+- [Pattern Directory Items](Pattern-Directory-Items)
+
+**Behaviour**
+- [Retries](Retries)
+- [Caching](Caching)
+- [Middlewares](Middlewares)
+- [Events and Statistics](Events-and-Statistics)
+
+**Other APIs**
+- [GraphQL](GraphQL)
+- [Abilities](Abilities)
+
+**Extend and test**
+- [Using Custom Requests](Using-Custom-Requests)
+- [Raw Requests](Raw-Requests)
+- [Integration with Storage Packages](Integration-with-Storage-Packages)
+- [Testing](Testing)
+
+**Reference**
+- [API Changelog](API-Changelog)

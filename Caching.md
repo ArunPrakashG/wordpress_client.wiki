@@ -1,34 +1,100 @@
-## 🧠 Caching (Optional)
+# Caching
 
-Speed up repeated GET calls with a simple read‑through/write‑through cache.
-
-### Enable cache via bootstrapper
+A GET cache implemented as a [middleware](Middlewares). Off by default.
 
 ```dart
-final client = WordpressClient(
-  baseUrl: Uri.parse('https://example.com/wp-json/wp/v2'),
-  bootstrapper: (b) => b
-    .withCache(
-      ttl: const Duration(minutes: 5), // default: 1 minute
-      // cache: MyCustomCacheManager(), // optional custom store
-      // clearOnWrite: false,           // keep cache on POST/PUT/DELETE
-    )
-    .build(),
+final client = WordpressClient.forSite(
+  siteUrl: Uri.parse('https://example.com'),
+  bootstrapper: (b) => b.withCache(ttl: const Duration(minutes: 5)).build(),
 );
 ```
 
-### How it works
+## What is cached
 
-- Applies to GET endpoints (list/retrieve/custom GET).
-- Default store is in‑memory. Provide your own by implementing `ICacheManager<WordpressRawResponse>`.
-- After a successful write (POST/PUT/PATCH/DELETE), cache is cleared by default to avoid stale data. Toggle via `clearOnWrite`.
+- Only `GET` responses with a `2xx` status.
+- The key is method + URL + query + a SHA-256 digest of the `Authorization` header. Different users never share entries, and the credential itself is never stored.
+- A hit is answered without a network call and carries the header `X-Cache: HIT`.
+- GraphQL reads sent with `useGet: true` are cached too. See [GraphQL](GraphQL).
 
-### Custom store
+## Options
 
 ```dart
-class MyStore implements ICacheManager<WordpressRawResponse> {
-  // implement put/get/evict/clear as needed
+b.withCache(
+  ttl: const Duration(minutes: 5),                              // default 1 minute
+  ttlFor: (url) =>                                              // per-URL time to live; null = use ttl
+      url.path.endsWith('/categories') ? const Duration(hours: 1) : null,
+  shouldCache: (response) => response.code == 200,              // veto individual responses
+  clearOnWrite: true,                                           // evict after a successful write (default)
+  invalidation: CacheInvalidation.resource,                     // or .all
+  revalidateWindow: const Duration(hours: 1),                   // see below; Duration.zero turns it off
+  cache: MemoryCacheStore<WordpressRawResponse>(),              // the store; default is in memory
+)
+```
+
+## Invalidation
+
+After a successful `POST`, `PUT`, `PATCH` or `DELETE`:
+
+| `invalidation` | Evicts |
+| --- | --- |
+| `CacheInvalidation.resource` (default) | Cached GETs of the resource that was written. Writing `/wp/v2/posts/5` evicts `/wp/v2/posts`, `/wp/v2/posts/5`, `/wp/v2/posts/5/revisions`, ... and leaves `/wp/v2/pages` alone |
+| `CacheInvalidation.all` | Everything |
+
+`resource` needs a store that implements `ISelectiveCache`; with any other store, or for URLs that are not REST routes, it falls back to `all`. `clearOnWrite: false` turns invalidation off.
+
+GraphQL queries sent over `POST` do not clear the cache; mutations do.
+
+## ETag revalidation
+
+When a cached response has an `ETag` or `Last-Modified` header and its time to live runs out, the entry is kept for `revalidateWindow` (default 1 hour). The next request goes out with `If-None-Match` / `If-Modified-Since`. A `304 Not Modified` refreshes the cached body without downloading it and is returned as a normal `200` with `X-Cache: REVALIDATED`. Entries without a validator are dropped at their time to live.
+
+## Clear it yourself
+
+Keep a reference to the store.
+
+```dart
+final store = MemoryCacheStore<WordpressRawResponse>();
+final client = WordpressClient(
+  baseUrl: baseUrl,
+  bootstrapper: (b) => b.withCache(cache: store).build(),
+);
+
+store.clear();                                      // everything
+store.removeWhere((key) => key.contains('/posts')); // some keys
+```
+
+## Custom store
+
+Implement `ICacheManager<WordpressRawResponse>` (methods may be sync or async), and `ISelectiveCache` to support resource-level invalidation.
+
+```dart
+class MyStore implements ISelectiveCache<WordpressRawResponse> {
+  @override
+  Future<void> set(String key, WordpressRawResponse value, {Duration? expiry}) async { /* ... */ }
+
+  @override
+  Future<WordpressRawResponse?> get(String key) async { /* null when missing or expired */ }
+
+  @override
+  Future<void> remove(String key) async { /* ... */ }
+
+  @override
+  Future<void> clear() async { /* ... */ }
+
+  @override
+  Future<void> removeWhere(bool Function(String key) test) async { /* ... */ }
 }
 ```
 
-> Pair caching with the `ParallelWordpress` features for very fast, paginated reads.
+`expiry` in `set` already includes the revalidation window. A persistent example (Hive, shared_preferences, SQLite): [Integration with Storage Packages](Integration-with-Storage-Packages).
+
+## Add it by hand
+
+`withCache` registers a `CacheMiddleware` named `CacheMiddleware`. To control the order relative to other middlewares, create it yourself:
+
+```dart
+b.withMiddlewares([
+  AuthRefreshMiddleware(),
+  CacheMiddleware(cache: store, ttl: const Duration(minutes: 2)),
+]);
+```

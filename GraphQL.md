@@ -1,211 +1,184 @@
-# GraphQL (WPGraphQL) Support
+# GraphQL
 
-This library now includes a minimal, type-safe GraphQL interface built on top of the existing requester, auth, middlewares, and responses.
+`client.graphql` talks to [WPGraphQL](https://www.wpgraphql.com/) with the same client, auth, middlewares, retries and cache as REST.
 
-Supported plugin: [WPGraphQL](https://github.com/wp-graphql/wp-graphql) (canonical). Default endpoint: `/graphql`.
-
-## Endpoint resolution
-
-The GraphQL endpoint is derived from the REST base:
-
-- REST: `https://example.com/wp-json/wp/v2` → GraphQL: `https://example.com/graphql`
-- REST: `https://example.com/blog/wp-json/wp/v2` → GraphQL: `https://example.com/blog/graphql`
-
-For custom setups, you can override the path:
+The endpoint is derived from the REST base: `https://example.com/wp-json/wp/v2` becomes `https://example.com/graphql` (a sub-folder install keeps its folder: `https://example.com/blog/graphql`). For another path:
 
 ```dart
-client.graphql.setEndpointPath('/custom-graphql');
+client.graphql.setEndpointPath('/api/graphql');     // survives reconfigure(baseUri: ...)
 ```
 
-## Usage
+## Query
+
+`parseData` receives the `data` object and returns your type.
 
 ```dart
-final client = WordpressClient.forSite(
-  siteUrl: Uri.parse('https://example.com'),
-  bootstrapper: (b) => b
-    .withDefaultAuthorization(
-      // Works with any existing auth (App Passwords / JWT, etc.)
-      WordpressAuth.appPassword(user: 'user', appPassword: 'xxxx-xxxx'),
-    )
-    .build(),
-);
-
 final res = await client.graphql.query<List<Map<String, dynamic>>>(
-  document: '''
-    query Posts($limit: Int!) {
-      posts(first: $limit) { nodes { id title } }
+  document: r'''
+    query Posts($n: Int!) {
+      posts(first: $n) { nodes { id title } }
     }
   ''',
-  variables: {'limit': 5},
-  parseData: (data) {
-    final nodes = (data['posts']?['nodes'] as List<dynamic>? ?? const [])
-        .cast<Map<String, dynamic>>();
-    return nodes;
-  },
+  variables: {'n': 5},
+  parseData: (data) => (data['posts']['nodes'] as List).cast<Map<String, dynamic>>(),
 );
 
 switch (res) {
-  case WordpressSuccessResponse():
-    print(res.data);
-  case WordpressFailureResponse():
-    print('Error: ${res.error}');
+  case WordpressSuccessResponse(:final data): print(data);
+  case WordpressFailureResponse(:final message): print(message);
 }
 ```
 
-## Mutations
+`query` fails when the response has an `errors` array (error code `graphql_error`, messages joined). The structured errors are on `failure.extra[GraphQLInterface.errorsKey]` (`List<GraphQLError>`).
 
-Mutations use the same API as queries:
+Common parameters (all operations): `variables`, `operationName`, `requireAuth`, `authorization`, `headers`, `sendTimeout`, `receiveTimeout`.
+
+## Mutation
+
+`mutate` insists on a `mutation` document (an `ArgumentError` otherwise), always uses `POST`, and clears the response cache on success.
 
 ```dart
-final result = await client.graphql.mutate<bool>(
-  document: '''
-    mutation UpdateSettings($title: String!) {
-      updateSettings(input: { generalSettingsTitle: $title }) {
-        clientMutationId
-      }
+final res = await client.graphql.mutate<String?>(
+  document: r'''
+    mutation Create($title: String!) {
+      createPost(input: {title: $title, status: DRAFT}) { post { id } }
     }
   ''',
-  variables: { 'title': 'New Title' },
-  requireAuth: true,
-  parseData: (data) => true,
-);
-```
-
-## Raw GraphQL
-
-If you want the raw response envelope (`{ data, errors }`) as-is:
-
-```dart
-final raw = await client.graphql.raw(
-  document: '{ __typename }',
-);
-
-// raw is WordpressRawResponse; access raw.data
-print(raw.data);
-```
-
-## Authentication
-
-GraphQL requests flow through the same authorization pipeline as REST requests.
-
-- Set a default authorization at bootstrap (App Passwords, JWT, etc.).
-- Or pass a specific `authorization` per call.
-
-```dart
-await client.graphql.query(
-  document: '{ viewer { id name } }',
+  variables: {'title': 'Hello'},
+  parseData: (data) => data['createPost']?['post']?['id'] as String?,
   requireAuth: true,
 );
 ```
 
-## Registered Queries (Reusable)
+## Partial results: `execute`
 
-You can register GraphQL queries once and reuse them throughout your application. This is useful for:
-- Keeping query definitions in one place
-- Avoiding repetition of document strings and parsers
-- Managing default variables
+GraphQL can return data and errors together. `execute` keeps both in a `GraphQLResult`.
 
-### Defining a Registered Query
+```dart
+final res = await client.graphql.execute<Map<String, dynamic>>(
+  document: '{ viewer { name } posts { nodes { title } } }',
+  parseData: (data) => data,
+  requireAuth: true,
+);
+
+if (res case WordpressSuccessResponse(:final data)) {
+  data.data;          // parsed data, or null
+  data.errors;        // List<GraphQLError>: message, path, locations, extensions, code
+  data.isPartial;     // errors and data
+  data.hasErrors;
+}
+```
+
+Transport problems, non-JSON bodies and a response with neither `data` nor `errors` (`graphql_missing_data`) are failures.
+
+## Reads over GET
+
+`useGet: true` sends the query as `GET ?query=...`, so [caching](Caching), HTTP caches and [retries](Retries) work like for any read. Mutations ignore it.
+
+```dart
+await client.graphql.query(document: doc, parseData: parse, useGet: true);
+```
+
+## Pagination
+
+For Relay connections. The document declares `$after: String` and selects `nodes` (or `edges { node }`) and `pageInfo { hasNextPage endCursor }`.
+
+```dart
+const doc = r'''
+  query Posts($after: String) {
+    posts(first: 100, after: $after) {
+      nodes { id title }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+''';
+
+// Lazily, one response per page
+await for (final page in client.graphql.paginate<String>(
+  document: doc,
+  connectionPath: ['posts'],                  // where the connection sits inside data
+  parseNode: (node) => node['title'] as String,
+)) {
+  // page: WordpressResponse<List<String>>
+}
+
+// Or everything at once
+final all = await client.graphql.queryAll<String>(
+  document: doc,
+  connectionPath: ['posts'],
+  parseNode: (node) => node['title'] as String,
+  maxPages: 20,                               // optional cap
+);
+```
+
+Options: `afterVariable` (default `after`), `maxPages`, `variables`, `useGet`. A failing page, or a page with GraphQL errors, ends the walk and is returned as a failure.
+
+## Batching
+
+Several operations in one HTTP request. The result list matches the operation order and each entry has its own data and errors.
+
+```dart
+final res = await client.graphql.batch([
+  GraphQLOperation(document: '{ generalSettings { title } }'),
+  GraphQLOperation(
+    document: r'query($n: Int!) { posts(first: $n) { nodes { id } } }',
+    variables: {'n': 3},
+    parseData: (d) => (d['posts']['nodes'] as List).length,
+  ),
+]);
+
+if (res case WordpressSuccessResponse(:final data)) {
+  print(data[0].data);     // raw data map (no parseData given)
+  print(data[1].data);     // 3
+}
+```
+
+The server must support batched requests.
+
+## Persisted queries (APQ)
+
+For servers that support Automatic Persisted Queries (e.g. WPGraphQL Smart Cache). A read first sends only the SHA-256 of the document; if the server does not know it, the full document is sent once.
+
+```dart
+client.graphql.useAutomaticPersistedQueries = true;     // off by default; mutations are never persisted
+```
+
+## Registered queries
+
+Define a query once, reuse it by name.
 
 ```dart
 final postsQuery = RegisteredQuery<List<Map<String, dynamic>>>(
-  name: 'getPosts',
-  document: '''
-    query Posts(\$limit: Int!, \$after: String) {
-      posts(first: \$limit, after: \$after) {
-        nodes { id title content }
-        pageInfo { hasNextPage endCursor }
-      }
-    }
-  ''',
-  parseData: (data) {
-    final nodes = (data['posts']?['nodes'] as List<dynamic>? ?? const [])
-        .cast<Map<String, dynamic>>();
-    return nodes;
-  },
+  name: 'posts',
+  document: r'query($limit: Int!) { posts(first: $limit) { nodes { id title } } }',
   defaultVariables: {'limit': 10},
+  requireAuth: false,
+  parseData: (d) => (d['posts']['nodes'] as List).cast<Map<String, dynamic>>(),
 );
 
-final viewerQuery = RegisteredQuery<Map<String, dynamic>?>(
-  name: 'getViewer',
-  document: '{ viewer { id name email } }',
-  parseData: (data) => data['viewer'] as Map<String, dynamic>?,
-  requireAuth: true,
-);
-```
+client.graphql.register(postsQuery);                     // allowOverwrite: true to replace
+client.graphql.registerAll([postsQuery, otherQuery]);
 
-### Registering Queries
-
-```dart
-// Register a single query
-client.graphql.register(postsQuery);
-
-// Register multiple queries at once
-client.graphql.registerAll([
-  postsQuery,
-  viewerQuery,
-]);
-
-// Overwrite an existing registration
-client.graphql.register(updatedPostsQuery, allowOverwrite: true);
-```
-
-### Executing Registered Queries
-
-```dart
-// Execute with default variables
-final result = await client.graphql.executeRegistered<List<Map<String, dynamic>>>('getPosts');
-
-// Override default variables
-final result = await client.graphql.executeRegistered<List<Map<String, dynamic>>>(
-  'getPosts',
-  variables: {'limit': 20, 'after': 'cursor123'},
+final res = await client.graphql.executeRegistered<List<Map<String, dynamic>>>(
+  'posts',
+  variables: {'limit': 20},                              // merged over defaultVariables
 );
 
-// Handle the response
-switch (result) {
-  case WordpressSuccessResponse():
-    for (final post in result.data) {
-      print(post['title']);
-    }
-  case WordpressFailureResponse():
-    print('Error: ${result.error}');
-}
-```
-
-### Managing the Registry
-
-```dart
-// Check if a query is registered
-if (client.graphql.isRegistered('getPosts')) {
-  // ...
-}
-
-// Get all registered query names
-for (final name in client.graphql.registeredQueryNames) {
-  print('Registered: $name');
-}
-
-// Get the count of registered queries
-print('Total registered: ${client.graphql.registeredQueryCount}');
-
-// Retrieve a registered query
-final query = client.graphql.getRegistered<List<Map<String, dynamic>>>('getPosts');
-
-// Unregister a specific query
-client.graphql.unregister('getPosts');
-
-// Clear all registered queries
+client.graphql.isRegistered('posts');
+client.graphql.registeredQueryNames;
+client.graphql.registeredQueryCount;
+client.graphql.getRegistered<List<Map<String, dynamic>>>('posts');
+client.graphql.unregister('posts');
 client.graphql.clearRegistry();
 ```
 
-## Errors
+## Raw
 
-- HTTP/network failures return `WordpressFailureResponse` with `WordpressError`.
-- GraphQL `errors` array is mapped to a single `WordpressFailureResponse` with code `graphql_error` and concatenated messages.
+```dart
+final raw = await client.graphql.raw(document: '{ generalSettings { title } }');
+print(raw.data);    // the full {data, errors} envelope
+```
 
-## Tips
+## Pipeline and auth
 
-- For maximum type-safety, define small model parsers and pass them via `parseData`.
-- You can still use middlewares, caching, and statistics with GraphQL requests.
-- Use registered queries to centralize your GraphQL documents and avoid duplication.
+GraphQL requests run through [middlewares](Middlewares) and the [retry policy](Retries), and transport errors come back as failures, never exceptions. `requireAuth: true` or `authorization:` use the same credentials as REST ([Authorization](Authorization)).

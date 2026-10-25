@@ -1,33 +1,82 @@
-## ⚙️ Bootstrap & Configuration
+# Bootstrap and Configuration
 
-Use the `BootstrapBuilder` to configure the client: timeouts, headers, user agent, authorization, middlewares, and more.
-
-### Common setup
+Every client factory takes a `bootstrapper`: a function that receives a `BootstrapBuilder` and returns `build()`.
 
 ```dart
 final client = WordpressClient.forSite(
   siteUrl: Uri.parse('https://example.com'),
   bootstrapper: (b) => b
-    .withRequestTimeout(const Duration(seconds: 30))
-    .withDefaultUserAgent('my-app/1.0')
-    .withDefaultHeaders({'x-app': 'my-app'})
-    .withDefaultAuthorization(
-      WordpressAuth.appPassword(user: 'user', appPassword: 'xxxx-xxxx'),
-    )
-    .withCache(ttl: const Duration(minutes: 5))
-    .withDebugMode(false)
-    .build(),
+      .withDefaultAuthorization(
+        WordpressAuth.appPassword(user: 'admin', appPassword: 'xxxx xxxx xxxx'),
+      )
+      .withRequestTimeout(const Duration(seconds: 20))
+      .withRetryPolicy(const RetryPolicy.standard())
+      .withCache(ttl: const Duration(minutes: 5))
+      .build(),
 );
 ```
 
-### Middlewares & Interceptors
+## Options
 
-- `withMiddleware` / `withMiddlewares` to add `IWordpressMiddleware`
-- `withDioInterceptor` to add Dio interceptors (e.g., logging, retry)
+| Method | Purpose |
+| --- | --- |
+| `withDefaultAuthorization(auth)` | Credentials used by every request that needs auth. See [Authorization](Authorization) |
+| `withDefaultAuthorizationBuilder((a) => ...)` | Same, built with `AuthorizationBuilder` |
+| `withoutDefaultAuthorization()` | Remove the default credentials |
+| `withRequestTimeout(duration)` | Default send/receive timeout (a request can override it) |
+| `withDefaultUserAgent(ua)` | `User-Agent` header |
+| `withDefaultHeaders(map)` | Headers added to every request |
+| `withFollowRedirects(bool)` / `withMaxRedirects(n)` | Redirect handling |
+| `withRetryPolicy(policy)` | Automatic retries. See [Retries](Retries) |
+| `withCache({...})` | Registers `CacheMiddleware`. See [Caching](Caching) |
+| `withMiddleware(m)` / `withMiddlewares(list)` | Add [middlewares](Middlewares) |
+| `withDioInterceptor(i)` | Add a Dio `Interceptor` (logging, certificate checks, ...) |
+| `withStatisticDelegate((url, count) {...})` | Observe request counts. See [Events and Statistics](Events-and-Statistics) |
+| `withResponsePreprocessor((raw) => bool)` | Return `false` to short-circuit a response |
+| `withDebugMode(bool)` | Verbose logging |
 
-### Stats & preprocessing
+## Change the configuration later
 
-- `withStatisticDelegate((baseUrl, count) { ... })` to observe request stats
-- `withResponsePreprocessor((raw) => true/false)` to short‑circuit response handling
+`reconfigure` starts from the current settings and applies only what you change.
 
-> You can also construct `WordpressClient` with a custom `Dio` instance via `WordpressClient.fromDioInstance(...)`.
+```dart
+client.reconfigure(
+  bootstrapper: (b) => b.withRequestTimeout(const Duration(seconds: 60)).build(),
+);
+
+client.registerMiddleware(myMiddleware);
+client.removeMiddleware('MyMiddleware');   // by name
+client.clearMiddlewares();
+client.clearDefaultAuthorization();        // sticks across later reconfigure calls
+```
+
+## The client is bound to one origin
+
+A client only talks to its own origin (scheme, host and port).
+
+- An absolute `RequestUrl` pointing elsewhere is not sent. You get a failure with `RequestErrorType.originMismatch`.
+- Moving the client to another origin drops the default authorization and the discovery cache, so credentials never reach a site they were not meant for. Pass the new credentials in the same call.
+
+```dart
+client.reconfigure(
+  baseUri: Uri.parse('https://other-site.com/wp-json/wp/v2'),
+  bootstrapper: (b) => b
+      .withDefaultAuthorization(
+        WordpressAuth.appPassword(user: 'admin', appPassword: 'yyyy yyyy yyyy'),
+      )
+      .build(),
+);
+```
+
+Changing only the path (same origin) keeps the credentials. A per-request `authorization:` is never touched.
+
+## Introspection
+
+```dart
+client.isReady;              // interfaces registered and base URL set
+client.discoveryCompleted;   // discovery data cached
+```
+
+## Custom Dio
+
+`WordpressClient.fromDioInstance(baseUrl:, instance:)` uses your `Dio`. The bootstrapper timeouts, headers and interceptors are applied on top of it.

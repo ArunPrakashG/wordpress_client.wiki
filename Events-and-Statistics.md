@@ -1,45 +1,55 @@
-## 📊 Events & Statistics
+# Events and Statistics
 
-Observe and react to request lifecycle and aggregated stats.
+## Request events
 
-### Statistics
+Attach `WordpressEvents` to any request to follow its progress. Handy for upload/download progress bars.
 
-Provide a callback to count requests per base URL.
+```dart
+await client.media.create(CreateMediaRequest.fromFile(
+  file: File('video.mp4'),
+  events: WordpressEvents(
+    onSend: (sent, total) => print('uploaded ${(sent / total * 100).round()}%'),
+  ),
+));
+
+await client.posts.list(ListPostRequest(
+  events: WordpressEvents(
+    onReceive: (received, total) => print('$received / $total bytes'),
+    onResponse: (body) => print('got a response'),     // raw decoded body
+  ),
+));
+```
+
+| Callback | Fired |
+| --- | --- |
+| `onSend(sent, total)` | While the request body is uploaded |
+| `onReceive(received, total)` | While the response body is downloaded |
+| `onResponse(body)` | When the response arrives, before it is converted to a model |
+
+`onError` and `onCancel` exist on the class but are not invoked by the client at the moment. Handle failures through the returned `WordpressFailureResponse` ([Error Handling and Responses](Error-Handling-and-Responses)) and cancellation through your `CancelToken`.
+
+Events work with the fluent API too: `client.posts.query.onEvents(events)`.
+
+## Statistics
+
+The client counts requests per URL (without the query string). Get a callback on every request:
 
 ```dart
 final client = WordpressClient(
   baseUrl: Uri.parse('https://example.com/wp-json/wp/v2'),
   bootstrapper: (b) => b
-    .withStatisticDelegate((base, count) {
-      print('$base -> $count');
-    })
-    .build(),
+      .withStatisticDelegate((url, count) => print('$url requested $count times'))
+      .build(),
 );
 ```
 
-### Authorization events
+Counters are per client instance; disposing one client does not affect another.
 
-All built‑in auths support event hooks via `AuthorizationEvents`.
+## More hooks
 
-```dart
-final client = WordpressClient.forSite(
-  siteUrl: Uri.parse('https://example.com'),
-  bootstrapper: (b) => b
-    .withDefaultAuthorization(
-      WordpressAuth.usefulJwt(
-        user: 'user',
-        password: 'pass',
-        device: 'my-device',
-      ).copyWith(
-        events: AuthorizationEvents(
-          onAuthorized: () => print('authorized'),
-          onUnauthorized: () => print('unauthorized'),
-          onError: (e, s) => print('auth error: $e'),
-        ),
-      ),
-    )
-    .build(),
-);
-```
-
-> See also Middlewares for request/response hooks.
+| Need | Use |
+| --- | --- |
+| Inspect or change every request and response | [Middlewares](Middlewares) |
+| Raw network logging | `b.withDioInterceptor(LogInterceptor())` |
+| Verbose library logging | `b.withDebugMode(true)` |
+| Timing of one call | `response.duration` |

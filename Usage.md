@@ -1,112 +1,99 @@
-## 🚀 Getting Started
+# Usage
 
-Easily integrate WordPress functionalities into your Dart project with the `wordpress_client` package.
-
-### 1. **Dependency Installation**
-
-Add `wordpress_client` to your project's `pubspec.yaml` file:
+## Install
 
 ```yaml
 dependencies:
-  wordpress_client: ^{latest}
+  wordpress_client: ^10.0.0
 ```
-
-Make sure to check the [Package Page](https://pub.dev/packages/wordpress_client) for the most recent version.
-
-### 2. **Library Import**
-
-Integrate the library into the desired Dart class:
 
 ```dart
 import 'package:wordpress_client/wordpress_client.dart';
 ```
 
-### 3. **Client Initialization**
+Requires Dart `>=3.0.0`. Works on Android, iOS, web, desktop.
 
-Initialize the `WordpressClient` using either the simple or advanced method. Create it once and reuse the instance across your app.
-
-#### 🟢 Simple Method (REST base)
+## Create a client
 
 ```dart
-final baseUrl = Uri.parse('https://example.com/wp-json/wp/v2');
-final client = WordpressClient(baseUrl: baseUrl);
-```
-
-#### 🟣 From Site Root (auto‑discovers /wp-json/wp/v2)
-
-```dart
+// 1. From the site root. Resolves <site>/wp-json/wp/v2 (sub-folder installs work too).
 final client = WordpressClient.forSite(
   siteUrl: Uri.parse('https://example.com'),
 );
-```
 
-#### 🔵 Advanced Method
-
-```dart
-final baseUrl = Uri.parse('https://example.com/wp-json/wp/v2');
-final client = WordpressClient(
-    baseUrl: baseUrl,
-    bootstrapper: (bootstrapper) => bootstrapper
-        .withStatisticDelegate((baseUrl, requestCount) {
-          print('$baseUrl -> $requestCount');
-        })
-        .withDebugMode(true)
-        .withDefaultAuthorization(
-          WordpressAuth.appPassword(
-            user: 'username',
-            appPassword: 'xxxx-xxxx',
-          ),
-          // or: WordpressAuth.usefulJwt(user: 'username', password: 'password', device: 'device-id')
-          // or: WordpressAuth.basicJwt(user: 'username', password: 'password')
-        )
-        .build(),
+// 2. From the REST base URL
+final client2 = WordpressClient(
+  baseUrl: Uri.parse('https://example.com/wp-json/wp/v2'),
 );
+
+// 3. Using your own Dio instance (proxy, certificate pinning, test adapter, ...)
+final client3 = WordpressClient.fromDioInstance(
+  baseUrl: Uri.parse('https://example.com/wp-json/wp/v2'),
+  instance: Dio(),
+);
+
+// 4. Base URL not known yet. Set it later with reconfigure(baseUri: ...)
+final client4 = WordpressClient.generic();
 ```
 
-### With custom `Dio` instance
+All constructors take an optional `bootstrapper` to configure the client, see [Bootstrap and Configuration](Bootstrap-and-Configuration). URLs must be absolute or an `ArgumentError` is thrown.
 
-`wordpress_client` also offers the flexibility of using a custom `Dio` instance with the client. This can be achieved by calling `WordpressClient.fromDioInstance(...)` constructor and by passing the `Dio` instance via the `instance` parameter.
+Create the client once and reuse it. Call `client.dispose()` when you are done with it (clears credentials, middlewares and codecs of that client only).
 
-That's it! You're now equipped to seamlessly integrate WordPress functionalities into your Dart project using `wordpress_client`. Happy coding!
-
----
-
-## 🔧 Convenience: Interface Extensions
-
-Each interface exposes an `extensions` property with useful helpers, keeping the core API clean:
+## First request
 
 ```dart
-final post = await client.posts.extensions.getById(123);
-final bySlug = await client.pages.extensions.findBySlug('about');
-final allUsers = await client.users.extensions.listAll(perPage: 100);
+final response = await client.posts.list(ListPostRequest(perPage: 10));
+
+switch (response) {
+  case WordpressSuccessResponse():
+    print(response.data.length);          // List<Post>
+  case WordpressFailureResponse():
+    print(response.message);
+}
 ```
 
-## 🌊 Fluent Queries (No Seed Needed)
+Requests never throw for HTTP or network problems. They return a `WordpressFailureResponse`, see [Error Handling and Responses](Error-Handling-and-Responses).
 
-Construct list requests with a fluent builder that auto‑seeds the correct request type.
+## Interfaces
+
+Each endpoint is a getter on the client.
+
+| Group | Getters |
+| --- | --- |
+| Content | `posts`, `pages`, `media`, `comments`, `categories`, `tags`, `users`, `me`, `search` |
+| Revisions | `postRevisions`, `pageRevisions`, `templateRevisions`, `templatePartRevisions`, `navigationRevisions`, `navigationAutosaves` |
+| Site | `settings`, `themes`, `types`, `statuses`, `taxonomies`, `applicationPasswords`, `globalStyles` |
+| Blocks and templates | `blocks`, `blockTypes`, `blockRenderer`, `blockDirectory`, `patternDirectory`, `templates`, `templateParts`, `navigations` |
+| Menus and widgets | `menus`, `menuItems`, `menuLocations`, `widgets`, `sidebars`, `widgetTypes` |
+| Other APIs | `graphql`, `abilities`, `parallel` |
+
+Full operation matrix: [Supported REST Methods](Supported-REST-Methods).
+
+## Site discovery
+
+Optional. Reads `<site>/wp-json` and exposes the site name, namespaces and routes.
 
 ```dart
-final res = await client.posts.query
-  .withPage(1)
-  .withPerPage(20)
-  .withSearch('hello')
-  .withOrder(Order.desc)
-  .execute();
+if (await client.discover()) {
+  final d = client.discovery;
+  print('${d.name}: ${d.namespaces}');     // e.g. [oembed/1.0, wp/v2, wp-abilities/v1]
+}
 
-// Advanced: mutate the underlying seed
-final res2 = await client.posts.query
-  .configureSeed((seed) {
-    seed.context = RequestContext.view;
-  })
-  .execute();
-
-// Or access it directly then execute later
-final builder = client.posts.query;
-builder.seedRequest.context = RequestContext.view;
-final res3 = await builder.execute();
+// Static helpers, no client needed
+final isWp = await WordpressClient.isWordpressSite(Uri.parse('https://example.com'));
+final info = await WordpressClient.discoverAndClose(Uri.parse('https://example.com'));
 ```
 
-Notes:
+The result is cached until `client.clearDiscoveryCache()` or until the client moves to another origin.
 
-- A few interfaces (e.g., revisions/navigation) auto‑seed with placeholder IDs—set them via `configureSeed`/`seedRequest` before `.execute()`.
-- There are many fluent helpers (`withPage`, `withPerPage`, `withSearch`, `withOrder`, `withOrderBy`, `withCategories`, `withTags`, `withInclude`, `withExclude`, `withStatus`, `withSlug`, `withAuthor`, etc.). If a field isn’t covered, set it on the seed.
+## Check credentials
+
+```dart
+final ok = await client.isAuthenticated();               // uses the default authorization
+final okFor = await client.isAuthenticated(someAuth);    // or a specific one
+```
+
+## Next
+
+[Sending Requests](Sending-Requests), [Authorization](Authorization), [Fluent Queries](Fluent-Queries), [Pagination and Finders](Pagination-and-Finders).
