@@ -64,8 +64,8 @@ Operations per interface. `create`, `list`, `retrieve`, `update`, `delete` are m
 | --- | --- |
 | `graphql` | WPGraphQL: `query`, `mutate`, `execute`, `paginate`, `queryAll`, `batch`, `raw`. See [GraphQL](GraphQL) |
 | `abilities` | WordPress 6.9 Abilities API: `list`, `listAll`, `retrieve`, `categories`, `category`, `run`, `runAbility`. See [Abilities](Abilities) |
-| `resource<T>(restBase)` | Typed CRUD and pagination for any custom post type or plugin collection. See [Interfaces and Extensions](Interfaces-and-Extensions#custom-post-types-and-plugin-routes) |
-| `batch` | WordPress batch endpoint: `run`. See [Interfaces and Extensions](Interfaces-and-Extensions#batch-writes) |
+| `resource<T>(restBase)` | Typed CRUD and pagination for any custom post type or plugin collection. See [Custom Post Types](Custom-Post-Types) |
+| `batch` | WordPress batch endpoint: `run`. See [Batch Requests](Batch-Requests) |
 | any route | [Custom Requests](Using-Custom-Requests) and [Raw Requests](Raw-Requests) |
 
 ## Extras on every `list`

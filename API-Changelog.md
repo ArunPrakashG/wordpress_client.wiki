@@ -17,12 +17,12 @@ Behaviour and API changes that can affect your code. The full list is in the [CH
 
 Added
 
-- `client.resource<T>(restBase, decoder: ...)`: typed CRUD and pagination for custom post types and plugin collections. [Interfaces and Extensions](Interfaces-and-Extensions#custom-post-types-and-plugin-routes)
-- `client.batch`: WordPress batch endpoint with chunking and per-item results. [Interfaces and Extensions](Interfaces-and-Extensions#batch-writes)
-- `AppPasswordFlow`: browser authorize flow. [Authorization](Authorization#sign-in-through-the-browser)
-- `withEmbed()` / `withFields()` and the typed `Embedded` view (`post.embedded`). [Fluent Queries](Fluent-Queries#embed-related-data)
-- `withRequestDeduplication()` and `withMaxConcurrentRequests(n)`. [Bootstrap and Configuration](Bootstrap-and-Configuration)
-- `LoggingMiddleware` and `OfflineWriteQueue`. [Middlewares](Middlewares#built-in)
+- `client.resource<T>(restBase, decoder: ...)`: typed CRUD and pagination for custom post types and plugin collections. [Custom Post Types](Custom-Post-Types)
+- `client.batch`: WordPress batch endpoint with chunking and per-item results. [Batch Requests](Batch-Requests)
+- `AppPasswordFlow`: browser authorize flow. [Browser Sign-In](Browser-Sign-In)
+- `withEmbed()` / `withFields()` and the typed `Embedded` view (`post.embedded`). [Embed and Fields](Embed-and-Fields)
+- `withRequestDeduplication()` and `withMaxConcurrentRequests(n)`. [Request De-duplication and Concurrency](Request-Deduplication-and-Concurrency)
+- `LoggingMiddleware` and `OfflineWriteQueue`. [Logging](Logging), [Offline Write Queue](Offline-Write-Queue)
 - `Ability.requiredCapabilities`.
 
 Changed

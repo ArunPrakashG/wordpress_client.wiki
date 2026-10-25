@@ -4,6 +4,7 @@
 - [Usage](Usage)
 - [Bootstrap and Configuration](Bootstrap-and-Configuration)
 - [Authorization](Authorization)
+- [Browser Sign-In](Browser-Sign-In)
 - [Supported REST Methods](Supported-REST-Methods)
 
 **Requests and data**
@@ -11,6 +12,9 @@
 - [Error Handling and Responses](Error-Handling-and-Responses)
 - [Fluent Queries](Fluent-Queries)
 - [Interfaces and Extensions](Interfaces-and-Extensions)
+- [Custom Post Types](Custom-Post-Types)
+- [Batch Requests](Batch-Requests)
+- [Embed and Fields](Embed-and-Fields)
 - [Pagination and Finders](Pagination-and-Finders)
 - [Parallel Requests](Parallel-Requests)
 - [Streaming and Polling](Streaming-and-Polling)
@@ -19,7 +23,10 @@
 **Behaviour**
 - [Retries](Retries)
 - [Caching](Caching)
+- [Request De-duplication and Concurrency](Request-Deduplication-and-Concurrency)
 - [Middlewares](Middlewares)
+- [Logging](Logging)
+- [Offline Write Queue](Offline-Write-Queue)
 - [Events and Statistics](Events-and-Statistics)
 
 **Other APIs**

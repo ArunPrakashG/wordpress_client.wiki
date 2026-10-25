@@ -37,35 +37,7 @@ b.withDefaultAuthorizationBuilder((a) => a
 
 ## Sign in through the browser
 
-The Application Passwords "authorize" flow (WordPress 5.6+) lets the user approve your app on their own site. WordPress then redirects back with a freshly created password, so your app never asks for the account password.
-
-```dart
-await client.discover();
-final flow = AppPasswordFlow.fromDiscovery(
-  client.discovery,
-  appName: 'My App',
-  successUrl: Uri.parse('myapp://wp-callback'),    // https URL or a custom scheme your app handles
-  rejectUrl: Uri.parse('myapp://wp-rejected'),
-);
-
-await launchUrl(flow.authorizeUrl);                // open the system browser (url_launcher)
-
-// When the redirect arrives (app link / custom scheme handler):
-switch (flow.parseCallback(callbackUri)) {
-  case final AppPasswordGranted granted:
-    client.reconfigure(
-      bootstrapper: (b) => b.withDefaultAuthorization(granted.toAuthorization()).build(),
-    );
-    // store granted.userLogin / granted.password in secure storage
-  case AppPasswordRejected():
-    print('The user declined');
-}
-```
-
-- `fromDiscovery` throws a `StateError` when the site does not advertise application passwords; `AppPasswordFlow(authorizationEndpoint: ...)` builds one by hand.
-- A random `state` is added to both redirect URLs and verified by `parseCallback`, which throws a `FormatException` for a callback that did not come from this flow or points to another site.
-- `appId` (a UUID) groups the passwords of your app on the user's profile page. Pass a fixed one to keep it stable across installs.
-- Sites need HTTPS for application passwords, except on local development environments.
+Let the user approve your app on their own site instead of typing a password: [Browser Sign-In](Browser-Sign-In).
 
 ## Per request
 

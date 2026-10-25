@@ -35,24 +35,12 @@ Available on: `posts`, `pages`, `media`, `comments`, `categories`, `tags`, `user
 
 ## Embed related data
 
-`withEmbed` asks WordPress to include related resources in the same response (`_embed`) so you save one request per post. `withFields` trims the payload (`_fields`).
+`withEmbed()` and `withFields()` cut round trips and payload size. Details: [Embed and Fields](Embed-and-Fields).
 
 ```dart
-final res = await client.posts.query
-    .withEmbed(['author', 'wp:featuredmedia'])   // no arguments embeds everything
-    .withFields(['id', 'title', 'link', '_embedded', '_links'])
-    .execute();
-
-final post = res.dataOrThrow().first;
-final e = post.embedded;                          // Embedded view of post._embedded
-print(e.author?.name);
-print(e.featuredMedia?.sourceUrl);
-print(e.categories.map((c) => c.name));
-print(e.terms('post_tag'));                       // any taxonomy
-print(e.isPresent);                               // false if nothing was embedded
+final res = await client.posts.query.withEmbed(['author']).execute();
+print(res.dataOrThrow().first.embedded.author?.name);
 ```
-
-`embedded` exists on every response model (`ISelfRespresentive`). Accessors return `null` or an empty list when the relation was not embedded, and ignore relations WordPress answered with an error (for example a hidden author). When using `withFields`, keep `_embedded` (and `_links`) in the list or the embedded data is stripped.
 
 ## Anything else
 

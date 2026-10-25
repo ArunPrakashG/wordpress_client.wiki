@@ -14,6 +14,7 @@ final posts = (await client.posts.list(ListPostRequest(perPage: 5))).dataOrThrow
 | [Usage](Usage) | Install, create a client, discovery, lifecycle |
 | [Bootstrap and Configuration](Bootstrap-and-Configuration) | Every `BootstrapBuilder` option, `reconfigure`, origin rules |
 | [Authorization](Authorization) | App Passwords, JWT, custom auth, credential handling |
+| [Browser Sign-In](Browser-Sign-In) | Let users approve your app on their site (authorize-application flow) |
 | [Sending Requests](Sending-Requests) | CRUD, request options, media upload, response metadata |
 | [Supported REST Methods](Supported-REST-Methods) | Endpoint and operation coverage |
 
@@ -24,6 +25,9 @@ final posts = (await client.posts.list(ListPostRequest(perPage: 5))).dataOrThrow
 | [Error Handling and Responses](Error-Handling-and-Responses) | Success/failure, typed failures, `RequestErrorType` |
 | [Fluent Queries](Fluent-Queries) | `client.posts.query.withSearch(...).execute()` |
 | [Interfaces and Extensions](Interfaces-and-Extensions) | `getById`, `findBySlug`, `listAll`, model helpers |
+| [Custom Post Types](Custom-Post-Types) | `client.resource<T>` for custom post types and plugin routes |
+| [Batch Requests](Batch-Requests) | Many writes in one HTTP call |
+| [Embed and Fields](Embed-and-Fields) | `_embed` / `_fields`, typed `post.embedded` |
 | [Pagination and Finders](Pagination-and-Finders) | `listPages`, `listAll`, finders |
 | [Parallel Requests](Parallel-Requests) | Fetch many pages concurrently |
 | [Streaming and Polling](Streaming-and-Polling) | Poll a resource as a `Stream` |
@@ -35,8 +39,11 @@ final posts = (await client.posts.list(ListPostRequest(perPage: 5))).dataOrThrow
 | --- | --- |
 | [Retries](Retries) | `RetryPolicy`, backoff, `Retry-After` |
 | [Caching](Caching) | GET cache, invalidation, ETag revalidation, custom stores |
+| [Request De-duplication and Concurrency](Request-Deduplication-and-Concurrency) | Share identical in-flight GETs, cap parallel requests |
 | [Middlewares](Middlewares) | `onRequest` / `onExecute` / `onResponse` hooks |
-| [Events and Statistics](Events-and-Statistics) | Per-request events, request counters |
+| [Logging](Logging) | `LoggingMiddleware` with redaction |
+| [Offline Write Queue](Offline-Write-Queue) | Keep writes made offline and replay them |
+| [Events and Statistics](Events-and-Statistics) | Per-request events (`onSend`, `onReceive`, `onError`, `onCancel`), request counters |
 
 ## Other APIs
 
