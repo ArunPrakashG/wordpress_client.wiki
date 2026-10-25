@@ -13,20 +13,6 @@ Behaviour and API changes that can affect your code. The full list is in the [CH
 
 ---
 
-## v10.2.0
-
-- 🟢 **Abilities API** (WordPress 6.9+): `client.abilities`. See [Abilities](Abilities).
-- 🟢 **GraphQL**: `execute` (data + errors), `useGet`, `paginate` / `queryAll`, `batch`, Automatic Persisted Queries. See [GraphQL](GraphQL).
-- 🟡 GraphQL requests now pass through middlewares, and transport errors are failures instead of exceptions.
-- 🟡 `mutate` rejects non-mutation documents (`ArgumentError`), always uses `POST` and clears the cache; `POST` queries no longer clear the cache.
-
-## v10.1.0
-
-- 🟢 **Retries**: `withRetryPolicy`, `RetryPolicy`, `WordpressRequest.retryPolicy`. See [Retries](Retries).
-- 🟢 **Auto-pagination**: `listPages`, `listAll` on every list interface. See [Pagination and Finders](Pagination-and-Finders).
-- 🟢 **Cache**: resource-level invalidation (default), `ISelectiveCache`, `ttlFor`, `shouldCache`, ETag / Last-Modified revalidation, `MiddlewareRawResponse.requestHeaders`. See [Caching](Caching).
-- 🟡 Only `2xx` responses are cached (3xx used to be). A write now evicts only its own resource; use `CacheInvalidation.all` for the old behaviour.
-
 ## v10.0.0
 
 Breaking
@@ -37,10 +23,24 @@ Breaking
 - 🔴 **No process-wide state**: `CodableMap` and endpoint statistics are per client. `CodableMap.getDecoder` / `getEncoder` are instance methods; `serialize<T>()` / `deserialize<T>()` are removed.
 - 🔴 **Classified transport errors**: `RequestErrorType.timeout`, `connectionFailed`, `requestCancelled`, `invalidResponse`, `originMismatch` (appended; existing indices unchanged). The exception and stack trace are in `extra`.
 
-Fixed / added
+Behaviour changes
 
-- 🟢 Typed failures: `response.failure` returns a sealed `WordpressFailure` (`NetworkFailure`, `AuthFailure`, `ApiFailure`, `DecodeFailure`, `MiddlewareFailure`, `ClientFailure`). `errorType` on failure responses. See [Error Handling and Responses](Error-Handling-and-Responses).
+- 🟡 Only `2xx` responses are cached (3xx used to be). A write now evicts only its own resource; use `CacheInvalidation.all` for the old behaviour.
+- 🟡 GraphQL requests pass through middlewares, and transport errors are failures instead of exceptions.
+- 🟡 `mutate` rejects non-mutation documents (`ArgumentError`), always uses `POST` and clears the cache; `POST` queries no longer clear the cache.
+
+Added
+
+- 🟢 Typed failures: `response.failure` returns a sealed `WordpressFailure` (`NetworkFailure`, `AuthFailure`, `ApiFailure`, `DecodeFailure`, `MiddlewareFailure`, `ClientFailure`). See [Error Handling and Responses](Error-Handling-and-Responses).
+- 🟢 **Retries**: `withRetryPolicy`, `RetryPolicy`, `WordpressRequest.retryPolicy`. See [Retries](Retries).
+- 🟢 **Auto-pagination**: `listPages`, `listAll` on every list interface. See [Pagination and Finders](Pagination-and-Finders).
+- 🟢 **Cache**: resource-level invalidation (default), `ISelectiveCache`, `ttlFor`, `shouldCache`, ETag / Last-Modified revalidation, `MiddlewareRawResponse.requestHeaders`. See [Caching](Caching).
+- 🟢 **GraphQL**: `execute` (data + errors), `useGet`, `paginate` / `queryAll`, `batch`, Automatic Persisted Queries. See [GraphQL](GraphQL).
+- 🟢 **Abilities API** (WordPress 6.9+): `client.abilities`. See [Abilities](Abilities).
 - 🟢 `package:wordpress_client/testing.dart`: `MockWordpressAdapter`, `MockResponse`, `RecordedRequest`. See [Testing](Testing).
+
+Fixed
+
 - 🟢 Cache hits now work (lookup and store keys differed before); keys hold a SHA-256 digest of `Authorization`, not the header.
 - 🟢 `duration` covers the whole round trip. A 2xx body that cannot be decoded is an `invalidResponse` failure instead of a thrown cast error.
 
