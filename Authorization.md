@@ -13,6 +13,9 @@ b.withDefaultAuthorization(
 // JWT, needs a plugin on the site
 WordpressAuth.usefulJwt(user: 'admin', password: 'pass', device: 'my-device')  // usefulteam/jwt-auth
 WordpressAuth.basicJwt(user: 'admin', password: 'pass')                        // jwt-authentication-for-wp-rest-api
+
+// A token you already have: WordPress.com OAuth2, a proxy, a plugin
+WordpressAuth.bearer(token)                                                    // same as BearerTokenAuth(token)
 ```
 
 | Method | Scheme | Notes |
@@ -20,6 +23,7 @@ WordpressAuth.basicJwt(user: 'admin', password: 'pass')                        /
 | `appPassword` | `Basic` | No login call. Create the password under Users > Profile, or with `client.applicationPasswords` |
 | `usefulJwt` | `Bearer` | Logs in lazily |
 | `basicJwt` | `Bearer` | Logs in lazily |
+| `bearer` | `Bearer` | Sends the token as is; no login or refresh. An empty token counts as no authorization. `toString` hides it. For WordPress.com see [WordPress.com and Jetpack](WordPress-com-and-Jetpack) |
 
 On a `401` for a request with `requireAuth: true`, the client calls `validate()`, then `authorize()` if that returns false, and retries once with the fresh header. This applies to every `IAuthorization`.
 

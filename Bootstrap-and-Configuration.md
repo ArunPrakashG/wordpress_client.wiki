@@ -32,6 +32,7 @@ final client = WordpressClient.forSite(
 | `withRequestDeduplication([enabled])` | Identical concurrent GETs (same URL, query and credentials) share one network call. Off by default. See [Request De-duplication and Concurrency](Request-Deduplication-and-Concurrency) |
 | `withMaxConcurrentRequests(n)` | At most `n` requests in flight; the rest wait in order. Unlimited by default. Same page |
 | `withMiddleware(m)` / `withMiddlewares(list)` | Add [middlewares](Middlewares) |
+| `withoutMiddlewares()` | Remove every middleware added so far, including those copied from the current configuration |
 | `withDioInterceptor(i)` | Add a Dio `Interceptor` (logging, certificate checks, ...) |
 | `withStatisticDelegate((url, count) {...})` | Observe request counts. See [Events and Statistics](Events-and-Statistics) |
 | `withResponsePreprocessor((raw) => bool)` | Return `false` to short-circuit a response |
@@ -51,6 +52,10 @@ client.removeMiddleware('MyMiddleware');   // by name
 client.clearMiddlewares();
 client.clearDefaultAuthorization();        // sticks across later reconfigure calls
 ```
+
+## Another site with the same settings
+
+`client.forNetworkSite(site)` creates a client for another site of a multisite network with the same timeouts, headers, retry and Dio setup, but without credentials or middlewares. See [Multisite](Multisite). For WordPress.com and Jetpack sites use `WordpressClient.forWordpressCom`, see [WordPress.com and Jetpack](WordPress-com-and-Jetpack).
 
 ## The client is bound to one origin
 

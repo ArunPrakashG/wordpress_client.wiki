@@ -107,7 +107,7 @@ client.register<EventsInterface, Event>(
 );
 ```
 
-Registering the same key twice throws `InterfaceExistException`. Pass `overriteIfTypeExists: true` to replace a previously registered decoder for the same model type. Do not reuse the built-in names (`posts`, `me`, ...).
+Registering the same key twice throws `InterfaceExistException`. Pass `overwriteIfTypeExists: true` to replace a previously registered decoder for the same model type. Do not reuse the built-in names (`posts`, `me`, ...).
 
 ## 5. Use
 

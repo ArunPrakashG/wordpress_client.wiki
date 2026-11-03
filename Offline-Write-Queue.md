@@ -27,7 +27,25 @@ print('${result.sent.length} sent, ${result.rejected.length} refused, ${result.r
 | `maxLength` | Queue size cap (default 100); writes beyond it are not queued |
 | Stored | Method, URL, query, body and the `requireAuth` flag. Headers and credentials are not stored; the replay is authorized by the client you flush with |
 
-Persist across restarts by implementing `WriteQueueStore` (`all`, `add`, `remove`) on top of `shared_preferences`, a file or a database; `QueuedWrite` has `toJson` / `fromJson`.
+Stores:
+
+| Store | Keeps the queue |
+| --- | --- |
+| `MemoryWriteQueueStore()` | Until the app stops |
+| `JsonWriteQueueStore(read: ..., write: ...)` | In any text storage (`shared_preferences`, `localStorage`), on every platform |
+| `FileWriteQueueStore(path)` from `package:wordpress_client/io.dart` | In a JSON file, written atomically. Not on the web |
+| your own `WriteQueueStore` | Wherever you like (`all`, `add`, `remove`); `QueuedWrite` has `toJson` / `fromJson` |
+
+```dart
+final queue = OfflineWriteQueue(
+  store: JsonWriteQueueStore(
+    read: () async => prefs.getString('wp_queue'),
+    write: (json) => prefs.setString('wp_queue', json),
+  ),
+);
+```
+
+Queued bodies (the post you were saving, for example) are stored as plain text. Headers and credentials are not.
 
 ## The response of a queued write
 
@@ -42,7 +60,9 @@ final count = await queue.length;
 
 A `QueuedWrite` has `method`, `url`, `query`, `body`, `queuedAt` and `id`.
 
-## A persistent store
+## A store of your own
+
+`JsonWriteQueueStore` covers most cases. To keep the queue in a database, implement `WriteQueueStore`:
 
 ```dart
 class PrefsStore implements WriteQueueStore {

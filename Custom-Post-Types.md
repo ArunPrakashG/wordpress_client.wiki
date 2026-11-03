@@ -32,6 +32,14 @@ await events.delete(7, force: true);
 | `namespace` | Default `wp/v2`. Anything else (`my-shop/v1`) is resolved against the site root, on the client's own origin |
 | `requireAuthForReads` | Send credentials on GET too (default false) |
 
+Instead of writing `Event` by hand, generate it from the site's schema:
+
+```sh
+dart run wordpress_client:generate --site https://example.com --route wp/v2/events --out lib/models/event.dart
+```
+
+See [Model Generator](Model-Generator). Custom fields: [Meta and ACF](Meta-and-ACF).
+
 Asking for the same type and route twice returns the same interface. Every call goes through [middlewares](Middlewares), [retries](Retries) and the [cache](Caching).
 
 

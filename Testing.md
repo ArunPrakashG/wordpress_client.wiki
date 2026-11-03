@@ -101,3 +101,23 @@ expect(r.extra?[WordpressRequest.metaAttempts], 2);
 ## Test your own code
 
 Inject the client (or a factory) into your repositories and pass this one in tests. Because the mock goes through the real pipeline, middlewares, caching, auth headers and typed failures behave as in production.
+
+## Integration tests against a real WordPress
+
+The repository's own integration tests run against WordPress in Docker. To run them locally (Docker with the compose plugin):
+
+```sh
+docker compose -f docker-compose.wordpress.yml up -d --wait
+docker compose -f docker-compose.wordpress.yml run --rm setup     # installs WordPress and the plugins
+
+export WP_APP_PASSWORD=$(docker compose -f docker-compose.wordpress.yml run --rm -T setup \
+  wp user application-password create admin local --porcelain)
+export WP_BASE_URL=http://localhost:8080/wp-json/wp/v2 WP_USERNAME=admin
+
+dart test -t integration
+docker compose -f docker-compose.wordpress.yml down -v
+```
+
+The site is set to the `local` environment type, so Application Passwords work over plain HTTP. `WP_PLUGINS` on the setup service picks the plugins to install (default: the JWT plugin and WPGraphQL). CI runs the same steps on every push.
+
+Do this for your own app's tests too when the mock is not enough: point the client at the container and use the same variables.

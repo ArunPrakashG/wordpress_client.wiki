@@ -27,7 +27,26 @@ Switching account later: `client.clearDefaultAuthorization()`, then `client.reco
 
 ## A persistent cache store
 
-`withCache(cache: ...)` accepts any `ICacheManager<WordpressRawResponse>`. This one keeps entries in `shared_preferences` and supports resource-level invalidation through `ISelectiveCache`. Any key-value package (Hive, sqflite, Isar) works the same way.
+For most apps `JsonCacheStore` and `FileCacheStore` are enough, and `JsonWriteQueueStore` / `FileWriteQueueStore` do the same for the [offline write queue](Offline-Write-Queue):
+
+```dart
+final prefs = await SharedPreferences.getInstance();
+
+final cache = JsonCacheStore(
+  read: () async => prefs.getString('wp_cache'),
+  write: (json) => prefs.setString('wp_cache', json),
+);
+final queue = OfflineWriteQueue(
+  store: JsonWriteQueueStore(
+    read: () async => prefs.getString('wp_queue'),
+    write: (json) => prefs.setString('wp_queue', json),
+  ),
+);
+```
+
+See [Caching](Caching) for what is stored. `WordpressRawResponse` has `toJson` / `fromJson` if you build your own.
+
+To store entries one by one instead, implement the interface. `withCache(cache: ...)` accepts any `ICacheManager<WordpressRawResponse>`. This one keeps entries in `shared_preferences` and supports resource-level invalidation through `ISelectiveCache`. Any key-value package (Hive, sqflite, Isar) works the same way.
 
 ```dart
 class PrefsCache implements ISelectiveCache<WordpressRawResponse> {

@@ -13,6 +13,33 @@ Behaviour and API changes that can affect your code. The full list is in the [CH
 
 ---
 
+## v10.2.0
+
+Nothing breaks. Three names are deprecated and will be removed in 11.0:
+
+| Deprecated | Use |
+| --- | --- |
+| `Widget` | `WordpressWidget` (the old name clashed with Flutter's `Widget`) |
+| `RetriveApplicationPasswordRequest` | `RetrieveApplicationPasswordRequest` |
+| `register(..., overriteIfTypeExists: true)` | `register(..., overwriteIfTypeExists: true)` |
+
+Added
+
+- 🟢 Web and WebAssembly: the main library no longer imports `dart:io`. Use `CreateMediaRequest.fromBytes` on the web. `cookie_jar` and `dio_cookie_manager` are no longer dependencies. [Usage](Usage)
+- 🟢 `WordpressClient.forWordpressCom`, `BearerTokenAuth` / `WordpressAuth.bearer`, `WordpressComOAuth`. [WordPress.com and Jetpack](WordPress-com-and-Jetpack)
+- 🟢 `client.forNetworkSite` and `client.siteUrl`. [Multisite](Multisite)
+- 🟢 `JsonCacheStore`, `JsonWriteQueueStore`, and in `package:wordpress_client/io.dart` `FileCacheStore`, `FileWriteQueueStore`. `WordpressRawResponse.toJson` / `fromJson`. [Caching](Caching), [Offline Write Queue](Offline-Write-Queue)
+- 🟢 `metaValue<T>`, `acfValue<T>`, `acf`, and `acf:` on create and update requests; `meta:` on `UpdatePageRequest`. [Meta and ACF](Meta-and-ACF)
+- 🟢 `updateIfUnmodified`. [Concurrent Edits](Concurrent-Edits)
+- 🟢 `dart run wordpress_client:generate`. [Model Generator](Model-Generator)
+- `WordpressRequest.metaSkipCache`, `BootstrapBuilder.withoutMiddlewares()`, `ISelfRepresentative` exported.
+
+Fixed
+
+- 🟡 A second `reconfigure` builds on the first instead of on the settings the client was created with. Builders copy the header, interceptor and middleware lists they inherit, so changing one client no longer changes another.
+
+---
+
 ## v10.1.0
 
 Added

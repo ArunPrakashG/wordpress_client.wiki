@@ -63,6 +63,33 @@ store.clear();                                      // everything
 store.removeWhere((key) => key.contains('/posts')); // some keys
 ```
 
+## Keep the cache across restarts
+
+`JsonCacheStore` keeps entries in any text storage you give it, and supports resource-level invalidation.
+
+```dart
+// shared_preferences, works on every platform including the web
+final cache = JsonCacheStore(
+  read: () async => prefs.getString('wp_cache'),
+  write: (json) => prefs.setString('wp_cache', json),
+  maxEntries: 200,                                  // default; the oldest go first
+);
+b.withCache(cache: cache, ttl: const Duration(minutes: 10));
+```
+
+On the Dart VM and Flutter outside the web, `FileCacheStore` writes a JSON file (atomically, through a temporary file):
+
+```dart
+import 'package:wordpress_client/io.dart';
+
+final dir = (await getApplicationSupportDirectory()).path;   // path_provider
+b.withCache(cache: FileCacheStore('$dir/wp_cache.json'));
+```
+
+What is stored: status, body, response headers, the expiry and JSON-friendly `extra` values. Request headers (and so credentials) are never written. Responses whose body is not JSON stay in memory only. Keys contain a digest of the `Authorization` header, never the header itself.
+
+Anyone who can read the app's files can read the cached responses, including content only a signed-in user may see. Do not persist the cache for sensitive data, or keep it in encrypted storage.
+
 ## Custom store
 
 Implement `ICacheManager<WordpressRawResponse>` (methods may be sync or async), and `ISelectiveCache` to support resource-level invalidation.
@@ -86,7 +113,7 @@ class MyStore implements ISelectiveCache<WordpressRawResponse> {
 }
 ```
 
-`expiry` in `set` already includes the revalidation window. A persistent example (Hive, shared_preferences, SQLite): [Integration with Storage Packages](Integration-with-Storage-Packages).
+`expiry` in `set` already includes the revalidation window. Ready-made persistent stores are above; a hand-written one (Hive, SQLite): [Integration with Storage Packages](Integration-with-Storage-Packages).
 
 ## Add it by hand
 

@@ -59,6 +59,8 @@ await client.media.create(CreateMediaRequest.fromBytes(
 ));
 ```
 
+`fromFile` needs `dart:io`; on the web use `fromBytes` (for example with the bytes from `file_picker`).
+
 ## Options on every request
 
 All request classes accept these (`IRequest`):

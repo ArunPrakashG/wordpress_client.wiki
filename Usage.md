@@ -4,14 +4,22 @@
 
 ```yaml
 dependencies:
-  wordpress_client: ^10.0.0
+  wordpress_client: ^10.2.0
 ```
 
 ```dart
 import 'package:wordpress_client/wordpress_client.dart';
 ```
 
-Requires Dart `>=3.0.0`. Works on Android, iOS, web, desktop.
+Requires Dart `>=3.0.0`. Works on the Dart VM and Flutter (Android, iOS, macOS, Windows, Linux) and on the web, compiled to JavaScript or WebAssembly.
+
+On the web:
+
+- Upload media with `CreateMediaRequest.fromBytes`; there are no file paths.
+- The site must allow your origin (CORS), and browsers decide some headers themselves (`User-Agent`, cookies).
+- `package:wordpress_client/io.dart` (`FileCacheStore`, `FileWriteQueueStore`) is not available; use `JsonCacheStore` / `JsonWriteQueueStore`.
+
+For WordPress.com sites see [WordPress.com and Jetpack](WordPress-com-and-Jetpack); for multisite networks see [Multisite](Multisite).
 
 ## Create a client
 
