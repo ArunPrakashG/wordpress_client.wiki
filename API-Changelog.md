@@ -13,6 +13,33 @@ Behaviour and API changes that can affect your code. The full list is in the [CH
 
 ---
 
+## v10.4.0
+
+- 🟢 `DirectoryCacheStore`: a cache on disk with one file per response. Use it instead of `FileCacheStore`. [Caching](Caching)
+- 🟡 `JsonCacheStore` and `FileCacheStore` save in the background. Call `flush()` where you relied on the file being there, for example in a test.
+- 🟡 `listAll` fetches up to four pages at the same time. `withMaxConcurrentRequests` lowers it. [Pagination and Finders](Pagination-and-Finders)
+- 🟡 Connections stay open for 15 seconds, so a request soon after another skips the TLS handshake.
+
+---
+
+## v10.3.1
+
+- 🟢 `WordpressClient.generic()` works again; in 10.3.0 it always threw.
+
+---
+
+## v10.3.0
+
+- 🟢 `WordpressClient.connect` and `findRestApi` take whatever address a person types. Plain permalinks and a renamed `wp-json` work. [Usage](Usage)
+- 🟢 `package:wordpress_client/flutter.dart`: no more `hide` next to Flutter's own names.
+- 🟡 A redirect that was not followed is a failure. Before, a write sent to the `http://` or wrong `www` address looked successful although it never reached WordPress.
+- 🟡 `dateGmt` and `modifiedGmt` are UTC. Remove any manual correction and use `.toLocal()`.
+- 🟡 `parsedText` reads like the page: entities become characters, scripts and styles are dropped.
+- 🟡 `withFields` always asks for `id` as well.
+- Deprecated: `Page` is now `WordpressPage` and `Theme` is now `WordpressTheme`.
+
+---
+
 ## v10.2.0
 
 Nothing breaks. Three names are deprecated and will be removed in 11.0:

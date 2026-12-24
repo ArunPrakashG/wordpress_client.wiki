@@ -27,6 +27,8 @@ final capped = await client.posts.listAll(
 );
 ```
 
+After the first page, up to four pages are fetched at the same time. `withMaxConcurrentRequests(1)` makes it one by one.
+
 If a page fails, `listAll` returns that failure response. `page` and `per_page` in your request are overridden by the pagination arguments.
 
 ## Every page, lazily: `listPages`

@@ -4,12 +4,15 @@
 
 ```yaml
 dependencies:
-  wordpress_client: ^10.2.0
+  wordpress_client: ^10.4.0
 ```
 
 ```dart
-import 'package:wordpress_client/wordpress_client.dart';
+import 'package:wordpress_client/flutter.dart';          // in a Flutter app
+import 'package:wordpress_client/wordpress_client.dart'; // anywhere else
 ```
+
+`flutter.dart` leaves out four names that Flutter uses too: use `WordpressPage`, `WordpressTheme`, `WordpressWidget` and `WordpressCategory`.
 
 Requires Dart `>=3.0.0`. Works on the Dart VM and Flutter (Android, iOS, macOS, Windows, Linux) and on the web, compiled to JavaScript or WebAssembly.
 
@@ -17,7 +20,7 @@ On the web:
 
 - Upload media with `CreateMediaRequest.fromBytes`; there are no file paths.
 - The site must allow your origin (CORS), and browsers decide some headers themselves (`User-Agent`, cookies).
-- `package:wordpress_client/io.dart` (`FileCacheStore`, `FileWriteQueueStore`) is not available; use `JsonCacheStore` / `JsonWriteQueueStore`.
+- `package:wordpress_client/io.dart` (`DirectoryCacheStore`, `FileCacheStore`, `FileWriteQueueStore`) is not available; use `JsonCacheStore` / `JsonWriteQueueStore`.
 
 For WordPress.com sites see [WordPress.com and Jetpack](WordPress-com-and-Jetpack); for multisite networks see [Multisite](Multisite).
 
@@ -42,11 +45,16 @@ final client3 = WordpressClient.fromDioInstance(
 
 // 4. Base URL not known yet. Set it later with reconfigure(baseUri: ...)
 final client4 = WordpressClient.generic();
+
+// 5. From whatever address a person types. Finds the REST API first.
+final client5 = await WordpressClient.connect('example.com');
 ```
 
 All constructors take an optional `bootstrapper` to configure the client, see [Bootstrap and Configuration](Bootstrap-and-Configuration). URLs must be absolute or an `ArgumentError` is thrown.
 
-Create the client once and reuse it. Call `client.dispose()` when you are done with it (clears credentials, middlewares and codecs of that client only).
+`connect` also finds the API in a sub-directory, with plain permalinks (`?rest_route=`) and with a renamed `wp-json`. It trusts the site to say where its API is. Before you send credentials to a site you do not know, call `WordpressClient.findRestApi(address)` and check the host.
+
+Create the client once and reuse it: it keeps its connection open between requests. Call `client.dispose()` when you are done with it (closes idle connections and clears credentials, middlewares and codecs of that client only).
 
 ## First request
 

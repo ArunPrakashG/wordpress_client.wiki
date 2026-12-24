@@ -27,7 +27,7 @@ Switching account later: `client.clearDefaultAuthorization()`, then `client.reco
 
 ## A persistent cache store
 
-For most apps `JsonCacheStore` and `FileCacheStore` are enough, and `JsonWriteQueueStore` / `FileWriteQueueStore` do the same for the [offline write queue](Offline-Write-Queue):
+For most apps `DirectoryCacheStore` (a folder) or `JsonCacheStore` (any text storage) is enough, and `JsonWriteQueueStore` / `FileWriteQueueStore` do the same for the [offline write queue](Offline-Write-Queue):
 
 ```dart
 final prefs = await SharedPreferences.getInstance();

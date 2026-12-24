@@ -61,7 +61,7 @@ Helpers: `RequestUrl.relative('a/b')`, `RequestUrl.relativeParts(['a', 1])`, `Re
 
 ## 2. Model
 
-Anything with a decoder. Using `ISelfRespresentive` is optional.
+Anything with a decoder. Using `ISelfRepresentative` is optional.
 
 ```dart
 class Event {

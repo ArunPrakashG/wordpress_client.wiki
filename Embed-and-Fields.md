@@ -22,7 +22,7 @@ print(e.terms('post_tag'));                       // any taxonomy
 print(e.isPresent);                               // false if nothing was embedded
 ```
 
-The typed view `embedded` exists on every response model (`ISelfRespresentive`). Accessors return `null` or an empty list when the relation was not embedded, and ignore relations WordPress answered with an error (for example a hidden author). When using `withFields`, keep `_embedded` (and `_links`) in the list or the embedded data is stripped.
+The typed view `embedded` exists on every response model (`ISelfRepresentative`). Accessors return `null` or an empty list when the relation was not embedded, and ignore relations WordPress answered with an error (for example a hidden author). When using `withFields`, keep `_embedded` (and `_links`) in the list or the embedded data is stripped.
 
 ## Without the fluent API
 

@@ -1,5 +1,7 @@
 # wordpress_client
 
+**The guides are now at [docs.arunprakashg.com/wordpress_client](https://docs.arunprakashg.com/wordpress_client/).** New pages and changes go there; this wiki stays for older links.
+
 A strongly typed WordPress client for Dart and Flutter. It talks to the REST API, WPGraphQL and the Abilities API through one client, one auth setup and one middleware pipeline.
 
 ```dart

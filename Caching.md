@@ -77,14 +77,18 @@ final cache = JsonCacheStore(
 b.withCache(cache: cache, ttl: const Duration(minutes: 10));
 ```
 
-On the Dart VM and Flutter outside the web, `FileCacheStore` writes a JSON file (atomically, through a temporary file):
+On the Dart VM and Flutter outside the web, use `DirectoryCacheStore`. It keeps one file per response, so saving stays quick however many are stored, and large responses are decoded on another isolate:
 
 ```dart
 import 'package:wordpress_client/io.dart';
 
 final dir = (await getApplicationSupportDirectory()).path;   // path_provider
-b.withCache(cache: FileCacheStore('$dir/wp_cache.json'));
+b.withCache(cache: DirectoryCacheStore('$dir/wp_cache'));
 ```
+
+`FileCacheStore('$dir/wp_cache.json')` keeps everything in one JSON file instead.
+
+`JsonCacheStore` and `FileCacheStore` save in the background: a response does not wait for the disk, and a failed save does not fail the request. `await store.flush()` waits for the save and throws its error.
 
 What is stored: status, body, response headers, the expiry and JSON-friendly `extra` values. Request headers (and so credentials) are never written. Responses whose body is not JSON stay in memory only. Keys contain a digest of the `Authorization` header, never the header itself.
 
