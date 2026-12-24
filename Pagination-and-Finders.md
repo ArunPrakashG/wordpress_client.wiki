@@ -56,7 +56,7 @@ Return the first match or `null`. They throw on a failed request.
 
 ```dart
 final post = await client.posts.extensions.findBySlug('hello-world');   // Post?
-final page = await client.pages.extensions.findBySlug('about');         // Page?
+final page = await client.pages.extensions.findBySlug('about');         // WordpressPage?
 final user = await client.users.extensions.findBySlug('admin');         // User?
 final cat = await client.categories.extensions.findBySlug('news');      // Category?
 ```

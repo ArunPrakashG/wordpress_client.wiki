@@ -102,6 +102,6 @@ Calling `flush` while another is running returns the running one, so it is safe 
 
 ## Limits
 
-- Authentication is not stored. Flush with a client that has valid credentials; a write refused with 401/403 is reported in `rejected` and dropped.
+- Authentication is not stored. Flush with a client that has valid credentials; on a 401 `flush` stops, keeps every write and returns the response in `stoppedBy`, so sign in and flush again. A write refused with 403 is reported in `rejected` and dropped.
 - The server may have changed since the write was made. Conflicts surface as 4xx answers in `rejected`.
 - Queued writes do not touch the [cache](Caching) until they are sent.

@@ -25,7 +25,7 @@ WordpressAuth.bearer(token)                                                    /
 | `basicJwt` | `Bearer` | Logs in lazily |
 | `bearer` | `Bearer` | Sends the token as is; no login or refresh. An empty token counts as no authorization. `toString` hides it. For WordPress.com see [WordPress.com and Jetpack](WordPress-com-and-Jetpack) |
 
-On a `401` for a request with `requireAuth: true`, the client calls `validate()`, then `authorize()` if that returns false, and retries once with the fresh header. This applies to every `IAuthorization`.
+On a `401` for a request with `requireAuth: true`, the client calls `renewAuthorization()` and, if that returns true, retries once with the fresh header. JWT signs in again; requests waiting for it share one sign-in. Application passwords and bearer tokens cannot be renewed, so the `401` is returned. A custom `IAuthorization` calls `validate()`, then `authorize()`, unless it overrides `renewAuthorization()`.
 
 Plugins: [Application Passwords guide](https://make.wordpress.org/core/2020/11/05/application-passwords-integration-guide/), [usefulteam/jwt-auth](https://github.com/usefulteam/jwt-auth), [JWT Authentication for WP REST API](https://wordpress.org/plugins/jwt-authentication-for-wp-rest-api/).
 

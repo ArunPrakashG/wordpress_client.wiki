@@ -29,7 +29,7 @@ final events = client.get<EventsInterface>('events');
 
 ```dart
 final post = await client.posts.extensions.getById(42);                 // WordpressResponse<Post>
-final about = await client.pages.extensions.findBySlug('about');        // Page?
+final about = await client.pages.extensions.findBySlug('about');        // WordpressPage?
 final tags = await client.tags.extensions.listAll(perPage: 100);        // List<Tag>
 final settings = await client.settings.extensions.get();
 ```
